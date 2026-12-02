@@ -314,15 +314,14 @@
     return `•••• ${digits.slice(-4)}`;
   }
 
-  function methodOption(id, icon, title, subtitle, tone) {
+  function methodOption(id, icon, title, subtitle, tone, label) {
     return `
-      <button class="method" type="button" data-method="${id}">
+      <button class="method" type="button" data-method="${id}" aria-label="${esc(label || title)}">
         <span class="method-ico ${tone}"><span data-icon="${icon}"></span></span>
         <span class="method-copy">
           <strong>${title}</strong>
           <small>${subtitle}</small>
         </span>
-        <span class="method-arrow"><span data-icon="chevron-forward"></span></span>
       </button>`;
   }
 
@@ -430,40 +429,21 @@
   }
 
   function renderLoginHome() {
-    const account = lastAccount();
-    const firstName = account?.name ? account.name.split(' ')[0] : '';
-    const bioReady = !!(localStorage.getItem(CRED_KEY) && localStorage.getItem(BIO_SESSION_KEY));
-
     viewEl.innerHTML = `
       <section class="bank">
         <header class="bank-head">
           <span class="bank-pattern" aria-hidden="true"></span>
-          <div class="bank-brand">
-            <span class="bank-logo">GS</span>
-            <div class="bank-brand-copy">
-              <strong>GymSync</strong>
-              <small>App del socio</small>
-            </div>
-            <span class="bank-secure"><span data-icon="shield-checkmark-outline"></span>Seguro</span>
-          </div>
-
-          <div class="bank-welcome">
-            <span class="bank-tag">Acceso del socio</span>
-            <h1>${firstName ? `Hola, ${esc(firstName)}` : 'Bienvenido'}</h1>
-            <p>${account ? 'Nos alegra verte de nuevo. Elige cómo quieres ingresar.' : 'Tu pase QR, rutinas y membresía en un solo lugar.'}</p>
+          <div class="bank-logo-top">
+            <img src="./logo-gymsync-white.png" alt="GymSync" width="662" height="481" />
+            <span class="bank-logo-sub">App del socio</span>
           </div>
         </header>
 
         <div class="bank-sheet">
-          <div class="bank-sheet-head">
-            <h2>Ingresa a tu cuenta</h2>
-            <p>Selecciona tu método de acceso.</p>
-          </div>
-
           <div class="method-list">
-            ${methodOption('password', 'person-outline', 'Usuario y contraseña', 'Ingresa con tu celular y tu clave', 'tone-teal')}
-            ${methodOption('biometric', 'finger-print-outline', 'Huella / Face ID', bioReady ? 'Acceso rápido y seguro' : 'Configúralo en tu perfil', 'tone-moss')}
-            ${methodOption('pin', 'keypad-outline', 'PIN de 4 dígitos', account ? 'Acceso rápido a tu cuenta' : 'Ingresa solo con tu clave', 'tone-coral')}
+            ${methodOption('password', 'person-outline', 'Usuario', 'y contraseña', 'tone-teal', 'Usuario y contraseña')}
+            ${methodOption('biometric', 'finger-print-outline', 'Huella', 'o Face ID', 'tone-moss', 'Huella o Face ID')}
+            ${methodOption('pin', 'keypad-outline', 'PIN', '4 dígitos', 'tone-coral', 'PIN de 4 dígitos')}
           </div>
 
           <button class="bank-demo" id="demo-btn" type="button">

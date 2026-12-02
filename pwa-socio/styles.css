@@ -701,49 +701,24 @@ input:focus {
   pointer-events: none;
 }
 
-.bank-brand {
+.bank-logo-top {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 11px;
+  gap: 7px;
 }
-.bank-logo {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  flex: 0 0 auto;
-  border-radius: 14px;
-  background: #fff;
-  color: var(--moss);
-  font-family: var(--font-display);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .04em;
-  box-shadow: 0 10px 24px rgba(15, 23, 42, .24);
+.bank-logo-top img {
+  width: clamp(142px, 42vw, 178px);
+  height: auto;
+  filter: drop-shadow(0 14px 26px rgba(12, 22, 17, .28));
 }
-.bank-brand-copy { display: flex; flex-direction: column; line-height: 1.2; }
-.bank-brand-copy strong {
-  font-family: var(--font-display);
-  font-size: 16px;
-  letter-spacing: -.02em;
-}
-.bank-brand-copy small { margin-top: 2px; color: rgba(255, 255, 255, .58); font-size: 10.5px; }
-.bank-secure {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  margin-left: auto;
-  padding: 5px 9px;
-  border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .08);
-  color: rgba(255, 255, 255, .78);
-  font-size: 9.5px;
+.bank-logo-sub {
+  color: rgba(255, 255, 255, .62);
+  font-size: 10px;
   font-weight: 700;
-  letter-spacing: .04em;
+  letter-spacing: .18em;
   text-transform: uppercase;
 }
-.bank-secure .gs-ico { color: var(--wheat); font-size: 13px; }
 
 .bank-welcome { margin-top: 22px; }
 .bank-tag {
@@ -788,32 +763,24 @@ input:focus {
   box-shadow: 0 -20px 46px rgba(15, 23, 42, .1);
 }
 
-.bank-sheet-head h2 {
-  margin: 0;
-  color: var(--moss);
-  font-size: 20px;
-  font-weight: 700;
-  letter-spacing: -.04em;
+.method-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
 }
-.bank-sheet-head p {
-  margin: 4px 0 16px;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-}
-
-.method-list { display: flex; flex-direction: column; gap: 10px; }
 
 .method {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 13px;
+  justify-content: flex-start;
+  gap: 9px;
+  min-width: 0;
+  padding: 16px 7px 14px;
   border: 1.5px solid var(--line);
-  border-radius: 16px;
+  border-radius: 18px;
   background: #fff;
-  text-align: left;
+  text-align: center;
   cursor: pointer;
   box-shadow: var(--shadow-xs);
   transition: border-color .16s ease, box-shadow .16s ease, transform .16s ease;
@@ -833,35 +800,38 @@ input:focus {
 .method-ico {
   display: grid;
   place-items: center;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   flex: 0 0 auto;
-  border-radius: 14px;
-  font-size: 22px;
+  border-radius: 17px;
+  font-size: 26px;
 }
 .method-ico.tone-teal { background: rgba(67, 127, 145, .12); color: var(--teal); }
 .method-ico.tone-moss { background: rgba(76, 94, 81, .1); color: var(--moss); }
 .method-ico.tone-coral { background: var(--coral-soft); color: var(--coral-dark); }
 
-.method-copy { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.method-copy {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
+  align-items: center;
+  min-width: 0;
+}
 .method-copy strong {
   color: var(--moss);
   font-family: var(--font-display);
-  font-size: 13.5px;
+  font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: -.02em;
+  line-height: 1.15;
+  letter-spacing: -.01em;
 }
 .method-copy small {
-  margin-top: 3px;
-  overflow: hidden;
+  margin-top: 2px;
   color: var(--muted);
-  font-size: 10.5px;
-  line-height: 1.35;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  font-size: 10px;
+  line-height: 1.25;
+  text-align: center;
 }
-.method-arrow { color: #A7B3C0; font-size: 16px; }
-.method:hover .method-arrow { color: var(--teal); }
 
 .bank-demo {
   display: flex;
@@ -1088,10 +1058,11 @@ input:focus {
 
 @media (max-height: 690px) {
   .bank-head { padding-bottom: 34px; }
+  .bank-logo-top img { width: clamp(126px, 38vw, 158px); }
   .bank-welcome { margin-top: 16px; }
   .bank-sheet { padding-top: 20px; }
-  .method { padding: 10px 12px; }
-  .method-ico { width: 40px; height: 40px; font-size: 20px; }
+  .method { gap: 7px; padding: 12px 6px 10px; }
+  .method-ico { width: 46px; height: 46px; border-radius: 15px; font-size: 23px; }
   .bio-ring { width: 78px; height: 78px; font-size: 38px; margin-bottom: 14px; }
 }
 
