@@ -6,6 +6,7 @@
   const SESSION_KEY = 'gymsync-session';
   const CACHE_KEY = 'gymsync-cache';
   const CRED_KEY = 'gymsync-cred';
+  const BIO_SESSION_KEY = 'gymsync-bio-session';
   const API_KEY = 'gymsync-api';
 
   const state = {
@@ -133,10 +134,49 @@
       });
       if (!cred) throw new Error('No se creó la credencial');
       localStorage.setItem(CRED_KEY, b64(cred.rawId));
+      localStorage.setItem(BIO_SESSION_KEY, JSON.stringify({ token: state.token, user: state.user }));
       toast('Acceso biométrico activado');
       render();
     } catch (e) {
       toast('No se pudo activar la biometría: ' + (e.message || 'cancelado'));
+    }
+  }
+
+  async function loginWithBiometric() {
+    const id = localStorage.getItem(CRED_KEY);
+    const raw = localStorage.getItem(BIO_SESSION_KEY);
+    if (!id || !raw) {
+      toast('Primero activa la huella desde tu perfil');
+      return;
+    }
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      saved = null;
+    }
+    if (!saved || !saved.token || !saved.user) {
+      toast('No hay una sesión guardada para la huella');
+      return;
+    }
+    try {
+      const assertion = await navigator.credentials.get({
+        publicKey: {
+          challenge: crypto.getRandomValues(new Uint8Array(32)),
+          allowCredentials: [{ type: 'public-key', id: unb64(id) }],
+          userVerification: 'required',
+          timeout: 60000,
+        },
+      });
+      if (!assertion) throw new Error('No verificado');
+      state.token = saved.token;
+      state.user = saved.user;
+      state.locked = false;
+      saveSession();
+      await refresh();
+      render();
+    } catch (e) {
+      toast('No se pudo verificar la biometría');
     }
   }
 
@@ -235,6 +275,7 @@
     } catch (e) {
       if (e.status === 401) {
         clearSession();
+        localStorage.removeItem(BIO_SESSION_KEY);
         state.locked = false;
         render();
         toast('La sesión expiró, ingresá de nuevo');
@@ -246,119 +287,112 @@
     }
   }
 
-  // ── Login ─────────────────────────────────────────────────────
-  // —— Login ————————————————————————————————————————————————
-  function renderLogin() {
-    tabbar.hidden = true;
-    viewEl.innerHTML = `
-      <section class="auth">
-        <div class="auth-hero">
-          <span class="auth-grid" aria-hidden="true"></span>
-          <span class="orb orb-a" aria-hidden="true"></span>
-          <span class="orb orb-b" aria-hidden="true"></span>
+  // -- Login ------------------------------------------------
+  const LAST_USER_KEY = 'gymsync-last-user';
+  let loginMethod = null;
 
-          <div class="auth-brand">
-            <span class="logo">GS</span>
-            <div>
-              <strong>GymSync</strong>
-              <small>App del socio</small>
-            </div>
-          </div>
+  function lastAccount() {
+    try {
+      return JSON.parse(localStorage.getItem(LAST_USER_KEY) || 'null');
+    } catch {
+      return null;
+    }
+  }
 
-          <div class="auth-copy">
-            <span class="eyebrow">
-              <span data-icon="sparkles-outline"></span>
-              Todo tu gimnasio, sincronizado
-            </span>
-            <h1>Entrena con todo<br /><span>en su lugar.</span></h1>
-            <p>Tu pase QR, rutinas, membresía y tienda del gimnasio en una sola app.</p>
-          </div>
+  function saveLastAccount(phone, user) {
+    const name = `${user?.first_name || ''} ${user?.last_name || ''}`.trim();
+    try {
+      localStorage.setItem(LAST_USER_KEY, JSON.stringify({ phone, name }));
+    } catch {
+      /* almacenamiento lleno */
+    }
+  }
 
-          <div class="auth-chips">
-            <span class="chip"><span data-icon="qr-code-outline"></span>Pase QR</span>
-            <span class="chip"><span data-icon="barbell-outline"></span>Rutinas</span>
-            <span class="chip"><span data-icon="bag-handle-outline"></span>Tienda</span>
-          </div>
-        </div>
+  function maskPhone(phone) {
+    const digits = String(phone || '').replace(/\D/g, '');
+    if (digits.length < 4) return esc(phone || '');
+    return `•••• ${digits.slice(-4)}`;
+  }
 
-        <div class="auth-sheet">
-          <div class="sheet-handle" aria-hidden="true"></div>
-          <h2>Bienvenido de nuevo</h2>
-          <p class="sub">Ingresa con el teléfono y el PIN que te entregó tu gimnasio.</p>
+  function methodOption(id, icon, title, subtitle, tone) {
+    return `
+      <button class="method" type="button" data-method="${id}">
+        <span class="method-ico ${tone}"><span data-icon="${icon}"></span></span>
+        <span class="method-copy">
+          <strong>${title}</strong>
+          <small>${subtitle}</small>
+        </span>
+        <span class="method-arrow"><span data-icon="chevron-forward"></span></span>
+      </button>`;
+  }
 
-          <div class="field">
-            <label for="phone">Teléfono</label>
-            <div class="input-wrap">
-              <span data-icon="call-outline"></span>
-              <input id="phone" type="tel" inputmode="tel" maxlength="16" placeholder="+593 99 900 0002" autocomplete="username" />
-            </div>
-          </div>
+  async function demoLogin() {
+    loginMethod = null;
+    state.token = 'demo-session';
+    state.user = {
+      id: 'demo-member',
+      first_name: 'Ana',
+      last_name: 'Torres',
+      phone: '+593999000002',
+      role_id: 4,
+      gym_id: '001',
+    };
+    saveSession();
+    await refresh();
+    render();
+    toast('Modo demo: datos de ejemplo');
+  }
 
-          <div class="field" style="margin-top:14px">
-            <label id="pin-label">PIN de 4 dígitos</label>
-            <div class="pin-row" id="pin-row" role="group" aria-labelledby="pin-label">
-              ${[0, 1, 2, 3].map((i) => `<input class="pin-box" data-pin="${i}" type="password" inputmode="numeric" maxlength="1" autocomplete="${i === 0 ? 'current-password' : 'off'}" aria-label="Dígito ${i + 1}" />`).join('')}
-            </div>
-          </div>
-
-          <button class="btn block" id="login-btn" type="button">
-            <span>Ingresar</span>
-            <span data-icon="arrow-forward"></span>
-          </button>
-
-          <button class="btn ghost block biometric" id="bio-btn" type="button" hidden>
-            <span data-icon="finger-print-outline"></span>
-            <span>Desbloquear con biometría</span>
-          </button>
-
-          <p class="secure-note">
-            <span data-icon="shield-checkmark-outline"></span>
-            <span>Acceso protegido con PIN y sesión segura.</span>
-          </p>
-
-          <div class="demo-row">
-            <button class="btn ghost sm" id="fill-demo-btn" type="button">
-              <span data-icon="keypad-outline"></span>
-              <span>Usar demo</span>
-            </button>
-            <button class="btn ghost sm" id="demo-btn" type="button">
-              <span data-icon="sparkles-outline"></span>
-              <span>Explorar sin cuenta</span>
-            </button>
-          </div>
-
-          <p class="foot">Demo: <strong>+593 99 900 0002</strong> · PIN <strong>1234</strong></p>
-          <p class="foot">¿No tienes PIN? Solicítalo en recepción.</p>
-
-          <details>
-            <summary>Opciones avanzadas</summary>
-            <div class="field">
-              <label for="api">URL de la API</label>
-              <div class="input-wrap">
-                <span data-icon="settings-outline"></span>
-                <input id="api" type="url" value="${esc(state.api)}" />
-              </div>
-            </div>
-          </details>
-        </div>
-      </section>
-    `;
-
-    hydrateIcons(viewEl);
-
-    const phone = viewEl.querySelector('#phone');
-    const pinBoxes = Array.from(viewEl.querySelectorAll('[data-pin]'));
-    const getPin = () => pinBoxes.map((box) => box.value).join('');
-
-    viewEl.querySelector('#fill-demo-btn').addEventListener('click', () => {
-      phone.value = '+593999000002';
-      pinBoxes.forEach((box, i) => {
-        box.value = '1234'[i];
-        box.classList.toggle('filled', !!box.value);
+  async function authenticate(phone, pin, btn) {
+    if (btn) {
+      btn.disabled = true;
+      btn.classList.add('loading');
+    }
+    try {
+      const data = await api('/auth/login-pin', {
+        method: 'POST',
+        auth: false,
+        body: { phone, pin },
       });
-      phone.focus();
-    });
+      state.token = data.token;
+      state.user = data.user;
+      state.locked = false;
+      saveSession();
+      saveLastAccount(phone, data.user);
 
+      // El acceso rápido con huella solo se conserva para la misma cuenta.
+      const bioRaw = localStorage.getItem(BIO_SESSION_KEY);
+      if (bioRaw) {
+        try {
+          const bio = JSON.parse(bioRaw);
+          if (bio?.user?.id && bio.user.id !== data.user.id) {
+            localStorage.removeItem(BIO_SESSION_KEY);
+            localStorage.removeItem(CRED_KEY);
+          }
+        } catch {
+          localStorage.removeItem(BIO_SESSION_KEY);
+        }
+      }
+      if (localStorage.getItem(CRED_KEY)) {
+        localStorage.setItem(BIO_SESSION_KEY, JSON.stringify({ token: data.token, user: data.user }));
+      }
+
+      loginMethod = null;
+      await refresh();
+      render();
+      toast(`Hola, ${data.user.first_name || 'socio'}`);
+      return true;
+    } catch (e) {
+      toast(e.message || 'No se pudo iniciar sesión');
+      if (btn) {
+        btn.disabled = false;
+        btn.classList.remove('loading');
+      }
+      return false;
+    }
+  }
+
+  function wirePinBoxes(pinBoxes, onSubmit) {
     pinBoxes.forEach((box, index) => {
       box.addEventListener('input', () => {
         box.value = box.value.replace(/\D/g, '').slice(0, 1);
@@ -371,7 +405,7 @@
         }
         if (event.key === 'ArrowLeft' && index > 0) pinBoxes[index - 1].focus();
         if (event.key === 'ArrowRight' && index < pinBoxes.length - 1) pinBoxes[index + 1].focus();
-        if (event.key === 'Enter') viewEl.querySelector('#login-btn').click();
+        if (event.key === 'Enter') onSubmit();
       });
       box.addEventListener('paste', (event) => {
         event.preventDefault();
@@ -387,63 +421,356 @@
         pinBoxes[next].focus();
       });
     });
+  }
 
-    const submit = async () => {
-      const pinValue = getPin();
-      if (!/^\d{4}$/.test(pinValue)) {
-        toast('Ingresa un PIN de 4 dígitos');
-        const empty = pinBoxes.find((box) => !box.value);
-        if (empty) empty.focus();
-        return;
-      }
+  function renderLogin() {
+    tabbar.hidden = true;
+    if (!loginMethod) return renderLoginHome();
+    return renderLoginMethod(loginMethod);
+  }
 
-      const btn = viewEl.querySelector('#login-btn');
-      btn.disabled = true;
-      btn.classList.add('loading');
-      try {
-        const data = await api('/auth/login-pin', {
-          method: 'POST',
-          auth: false,
-          body: { phone: phone.value.trim(), pin: pinValue },
-        });
-        state.token = data.token;
-        state.user = data.user;
-        state.api = viewEl.querySelector('#api').value.trim() || DEFAULT_API;
-        localStorage.setItem(API_KEY, state.api);
-        saveSession();
-        await refresh();
+  function renderLoginHome() {
+    const account = lastAccount();
+    const firstName = account?.name ? account.name.split(' ')[0] : '';
+    const bioReady = !!(localStorage.getItem(CRED_KEY) && localStorage.getItem(BIO_SESSION_KEY));
+
+    viewEl.innerHTML = `
+      <section class="bank">
+        <header class="bank-head">
+          <span class="bank-pattern" aria-hidden="true"></span>
+          <div class="bank-brand">
+            <span class="bank-logo">GS</span>
+            <div class="bank-brand-copy">
+              <strong>GymSync</strong>
+              <small>App del socio</small>
+            </div>
+            <span class="bank-secure"><span data-icon="shield-checkmark-outline"></span>Seguro</span>
+          </div>
+
+          <div class="bank-welcome">
+            <span class="bank-tag">Acceso del socio</span>
+            <h1>${firstName ? `Hola, ${esc(firstName)}` : 'Bienvenido'}</h1>
+            <p>${account ? 'Nos alegra verte de nuevo. Elige cómo quieres ingresar.' : 'Tu pase QR, rutinas y membresía en un solo lugar.'}</p>
+          </div>
+        </header>
+
+        <div class="bank-sheet">
+          <div class="bank-sheet-head">
+            <h2>Ingresa a tu cuenta</h2>
+            <p>Selecciona tu método de acceso.</p>
+          </div>
+
+          <div class="method-list">
+            ${methodOption('password', 'person-outline', 'Usuario y contraseña', 'Ingresa con tu celular y tu clave', 'tone-teal')}
+            ${methodOption('biometric', 'finger-print-outline', 'Huella / Face ID', bioReady ? 'Acceso rápido y seguro' : 'Configúralo en tu perfil', 'tone-moss')}
+            ${methodOption('pin', 'keypad-outline', 'PIN de 4 dígitos', account ? 'Acceso rápido a tu cuenta' : 'Ingresa solo con tu clave', 'tone-coral')}
+          </div>
+
+          <button class="bank-demo" id="demo-btn" type="button">
+            <span data-icon="sparkles-outline"></span>
+            <span>Explorar sin cuenta</span>
+            <span data-icon="arrow-forward"></span>
+          </button>
+
+          <div class="bank-security">
+            <span data-icon="shield-checkmark-outline"></span>
+            <span>Acceso protegido. Nunca compartas tu clave con nadie.</span>
+          </div>
+
+          <details class="bank-advanced">
+            <summary><span data-icon="settings-outline"></span>Opciones avanzadas</summary>
+            <div class="field">
+              <label for="api">URL de la API</label>
+              <div class="input-wrap">
+                <span data-icon="settings-outline"></span>
+                <input id="api" type="url" value="${esc(state.api)}" />
+              </div>
+            </div>
+            <button class="btn ghost sm block" id="save-api-login" type="button">
+              <span data-icon="checkmark-circle-outline"></span>
+              <span>Guardar conexión</span>
+            </button>
+          </details>
+
+          <p class="bank-foot">GymSync · Acceso seguro para socios</p>
+        </div>
+      </section>
+    `;
+
+    hydrateIcons(viewEl);
+
+    viewEl.querySelectorAll('[data-method]').forEach((btn) =>
+      btn.addEventListener('click', () => {
+        loginMethod = btn.dataset.method;
         render();
-      } catch (e) {
-        toast(e.message || 'No se pudo iniciar sesión');
-        btn.disabled = false;
-        btn.classList.remove('loading');
-      }
-    };
+      })
+    );
 
-    viewEl.querySelector('#login-btn').addEventListener('click', submit);
+    viewEl.querySelector('#demo-btn').addEventListener('click', demoLogin);
 
-    viewEl.querySelector('#demo-btn').addEventListener('click', async () => {
-      state.token = 'demo-session';
-      state.user = {
-        id: 'demo-member',
-        first_name: 'Ana',
-        last_name: 'Torres',
-        phone: '+593999000002',
-        role_id: 4,
-        gym_id: '001',
-      };
-      saveSession();
-      await refresh();
+    viewEl.querySelector('#save-api-login').addEventListener('click', () => {
+      state.api = viewEl.querySelector('#api').value.trim() || DEFAULT_API;
+      localStorage.setItem(API_KEY, state.api);
+      toast('Conexión guardada');
+    });
+  }
+
+  function renderLoginMethod(method) {
+    const account = lastAccount();
+    const remembered = account && account.phone ? account : null;
+    const hasCred = !!localStorage.getItem(CRED_KEY);
+    const bioReady = hasCred && !!localStorage.getItem(BIO_SESSION_KEY);
+
+    const meta = {
+      password: {
+        title: 'Usuario y contraseña',
+        subtitle: 'Ingresa con el celular de tu cuenta y tu clave GymSync.',
+      },
+      biometric: {
+        title: 'Huella / Face ID',
+        subtitle: bioReady
+          ? 'Confirma tu identidad con la biometría de este dispositivo.'
+          : 'Activa la biometría después de tu primer ingreso.',
+      },
+      pin: {
+        title: 'PIN de 4 dígitos',
+        subtitle: remembered
+          ? 'Ingresa tu clave para volver a tu cuenta.'
+          : 'Ingresa tu celular y tu PIN de 4 dígitos.',
+      },
+    }[method];
+
+    if (!meta) {
+      loginMethod = null;
+      return renderLoginHome();
+    }
+
+    let body = '';
+
+    if (method === 'password') {
+      body = `
+        <form class="bank-form" id="password-form" novalidate>
+          <div class="field">
+            <label for="login-user">Usuario</label>
+            <div class="input-wrap">
+              <span data-icon="person-outline"></span>
+              <input id="login-user" type="text" inputmode="tel" autocomplete="username" placeholder="Número de celular" value="${esc(remembered?.phone || '')}" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="login-pass">Contraseña</label>
+            <div class="input-wrap">
+              <span data-icon="lock-closed-outline"></span>
+              <input id="login-pass" class="has-action" type="password" inputmode="numeric" maxlength="4" autocomplete="current-password" placeholder="Tu clave de 4 dígitos" />
+              <button class="input-action" id="toggle-pass" type="button" aria-label="Mostrar contraseña">
+                <span data-icon="eye-outline"></span>
+              </button>
+            </div>
+          </div>
+
+          <p class="bank-note">
+            <span data-icon="information-circle-outline"></span>
+            <span>Tu clave GymSync son los 4 dígitos que te entregó el gimnasio.</span>
+          </p>
+
+          <button class="btn block" id="password-submit" type="submit">
+            <span>Ingresar</span>
+            <span data-icon="arrow-forward"></span>
+          </button>
+          <button class="bank-link" id="password-demo" type="button">Probar con la cuenta demo</button>
+        </form>
+      `;
+    }
+
+    if (method === 'pin') {
+      body = `
+        <form class="bank-form" id="pin-form" novalidate>
+          ${
+            remembered
+              ? `<div class="bank-account">
+                  <span class="bank-account-ico"><span data-icon="person"></span></span>
+                  <span class="bank-account-copy">
+                    <strong>${esc(remembered.name || 'Tu cuenta GymSync')}</strong>
+                    <small>${maskPhone(remembered.phone)}</small>
+                  </span>
+                  <button class="bank-link sm" id="switch-account" type="button">Cambiar</button>
+                </div>`
+              : `<div class="field">
+                  <label for="login-phone">Celular</label>
+                  <div class="input-wrap">
+                    <span data-icon="call-outline"></span>
+                    <input id="login-phone" type="tel" inputmode="tel" maxlength="16" autocomplete="username" placeholder="+593 99 900 0002" />
+                  </div>
+                </div>`
+          }
+
+          <div class="field">
+            <label id="pin-label">PIN de 4 dígitos</label>
+            <div class="pin-row" id="pin-row" role="group" aria-labelledby="pin-label">
+              ${[0, 1, 2, 3].map((i) => `<input class="pin-box" data-pin="${i}" type="password" inputmode="numeric" maxlength="1" autocomplete="${i === 0 ? 'current-password' : 'off'}" aria-label="Dígito ${i + 1}" />`).join('')}
+            </div>
+          </div>
+
+          <p class="bank-note">
+            <span data-icon="information-circle-outline"></span>
+            <span>¿No recuerdas tu PIN? Solicítalo en recepción.</span>
+          </p>
+
+          <button class="btn block" id="pin-submit" type="submit">
+            <span>Ingresar</span>
+            <span data-icon="arrow-forward"></span>
+          </button>
+          <button class="bank-link" id="pin-demo" type="button">Probar con la cuenta demo</button>
+        </form>
+      `;
+    }
+
+    if (method === 'biometric') {
+      body = `
+        <div class="bio-stage">
+          <span class="bio-ring ${bioReady ? '' : 'off'}"><span data-icon="finger-print-outline"></span></span>
+          <h2>${bioReady ? 'Acceso con huella' : 'Activa tu huella'}</h2>
+          <p>${
+            bioReady
+              ? 'Toca el sensor y confirma tu identidad. También puedes usar Face ID.'
+              : 'Primero ingresa con tu usuario y contraseña. Después podrás activar la huella o Face ID desde tu perfil.'
+          }</p>
+
+          ${
+            bioReady
+              ? `<button class="btn block" id="bio-login" type="button">
+                  <span data-icon="finger-print-outline"></span>
+                  <span>Ingresar con huella</span>
+                </button>`
+              : `<button class="btn block" id="bio-password" type="button">
+                  <span data-icon="person-outline"></span>
+                  <span>Ingresar con usuario</span>
+                </button>`
+          }
+
+          <button class="bank-link" id="bio-pin" type="button">Usar mi PIN de 4 dígitos</button>
+        </div>
+      `;
+    }
+
+    viewEl.innerHTML = `
+      <section class="bank bank-detail">
+        <header class="bank-head compact">
+          <span class="bank-pattern" aria-hidden="true"></span>
+          <div class="bank-topbar">
+            <button class="bank-back" id="bank-back" type="button" aria-label="Volver">
+              <span data-icon="chevron-back"></span>
+            </button>
+            <span class="bank-topbar-title">GymSync</span>
+            <span class="bank-topbar-lock"><span data-icon="shield-checkmark-outline"></span></span>
+          </div>
+
+          <div class="bank-welcome">
+            <span class="bank-tag">Ingreso seguro</span>
+            <h1>${meta.title}</h1>
+            <p>${meta.subtitle}</p>
+          </div>
+        </header>
+
+        <div class="bank-sheet">
+          ${body}
+          <p class="bank-foot">GymSync · Acceso seguro para socios</p>
+        </div>
+      </section>
+    `;
+
+    hydrateIcons(viewEl);
+
+    viewEl.querySelector('#bank-back').addEventListener('click', () => {
+      loginMethod = null;
       render();
-      toast('Modo demo: datos de ejemplo');
     });
 
-    const bioBtn = viewEl.querySelector('#bio-btn');
-    const stored = localStorage.getItem(SESSION_KEY);
-    if (stored && localStorage.getItem(CRED_KEY)) {
-      bioBtn.hidden = false;
-      bioBtn.addEventListener('click', unlockWithBiometric);
+    if (method === 'password') {
+      const form = viewEl.querySelector('#password-form');
+      const userInput = viewEl.querySelector('#login-user');
+      const passInput = viewEl.querySelector('#login-pass');
+      const toggle = viewEl.querySelector('#toggle-pass');
+
+      toggle.addEventListener('click', () => {
+        const show = passInput.type === 'password';
+        passInput.type = show ? 'text' : 'password';
+        toggle.innerHTML = ico(show ? 'eye-off-outline' : 'eye-outline');
+        toggle.setAttribute('aria-label', show ? 'Ocultar contraseña' : 'Mostrar contraseña');
+      });
+
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        const user = userInput.value.trim();
+        const pass = passInput.value.trim();
+        if (!user) {
+          toast('Ingresa tu usuario o celular');
+          userInput.focus();
+          return;
+        }
+        if (!/^\d{4}$/.test(pass)) {
+          toast('La contraseña debe tener 4 dígitos');
+          passInput.focus();
+          return;
+        }
+        authenticate(user, pass, viewEl.querySelector('#password-submit'));
+      });
+
+      viewEl.querySelector('#password-demo').addEventListener('click', demoLogin);
     }
+
+    if (method === 'pin') {
+      const form = viewEl.querySelector('#pin-form');
+      const phoneInput = viewEl.querySelector('#login-phone');
+      const pinBoxes = Array.from(viewEl.querySelectorAll('[data-pin]'));
+      const getPin = () => pinBoxes.map((box) => box.value).join('');
+      const phoneValue = () => (phoneInput ? phoneInput.value.trim() : remembered?.phone || '');
+
+      const submit = () => {
+        const phone = phoneValue();
+        const pin = getPin();
+        if (!phone) {
+          toast('Ingresa tu celular');
+          phoneInput?.focus();
+          return;
+        }
+        if (!/^\d{4}$/.test(pin)) {
+          toast('Ingresa un PIN de 4 dígitos');
+          const empty = pinBoxes.find((box) => !box.value);
+          if (empty) empty.focus();
+          return;
+        }
+        authenticate(phone, pin, viewEl.querySelector('#pin-submit'));
+      };
+
+      wirePinBoxes(pinBoxes, submit);
+      form.addEventListener('submit', (event) => {
+        event.preventDefault();
+        submit();
+      });
+
+      viewEl.querySelector('#pin-demo').addEventListener('click', demoLogin);
+
+      viewEl.querySelector('#switch-account')?.addEventListener('click', () => {
+        loginMethod = 'password';
+        render();
+      });
+    }
+
+    if (method === 'biometric') {
+      viewEl.querySelector('#bio-login')?.addEventListener('click', loginWithBiometric);
+      viewEl.querySelector('#bio-password')?.addEventListener('click', () => {
+        loginMethod = 'password';
+        render();
+      });
+      viewEl.querySelector('#bio-pin').addEventListener('click', () => {
+        loginMethod = 'pin';
+        render();
+      });
+    }
+
+    hydrateIcons(viewEl);
   }
 
   // —— Bloqueo ———————————————————————————————————————————————
@@ -859,6 +1186,7 @@
     viewEl.querySelector('#bio-toggle').addEventListener('click', async () => {
       if (localStorage.getItem(CRED_KEY)) {
         localStorage.removeItem(CRED_KEY);
+        localStorage.removeItem(BIO_SESSION_KEY);
         toast('Biometría desactivada');
         render();
       } else {
@@ -890,6 +1218,7 @@
 
     viewEl.querySelector('#logout-btn').addEventListener('click', () => {
       clearSession();
+      loginMethod = null;
       state.view = 'home';
       state.locked = false;
       render();
