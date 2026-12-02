@@ -4,31 +4,51 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>GymSync Socio</title>
-  <meta name="description" content="Tu gimnasio en el bolsillo: pase QR, rutinas, tienda y pagos." />
+  <meta name="description" content="Tu gimnasio en el bolsillo: pase QR, rutinas, membresía y tienda." />
   <meta name="theme-color" content="#4C5E51" />
   <link rel="manifest" href="./manifest.json" />
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="GymSync" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./styles.css" />
   <script src="./vendor/qrcode.js" defer></script>
+  <script src="./vendor/icons.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
   <div class="app">
-    <div id="offline-banner" class="offline-banner" hidden>Sin conexión · mostrando datos guardados</div>
+    <div id="offline-banner" class="offline-banner" hidden>
+      <span data-icon="cloud-offline-outline"></span>
+      <span>Sin conexión · mostrando datos guardados</span>
+    </div>
 
     <main id="view" class="view"></main>
 
-    <nav id="tabbar" class="tabbar" hidden>
-      <button data-view="home" class="tab active"><span>🏠</span>Inicio</button>
-      <button data-view="routines" class="tab"><span>🏋️</span>Rutinas</button>
-      <button data-view="shop" class="tab"><span>🛒</span>Tienda</button>
-      <button data-view="profile" class="tab"><span>👤</span>Perfil</button>
+    <nav id="tabbar" class="tabbar" hidden aria-label="Navegación principal">
+      <button data-view="home" class="tab active" type="button">
+        <span class="tab-ico" data-icon="home-outline"></span>
+        <span class="tab-label">Inicio</span>
+      </button>
+      <button data-view="routines" class="tab" type="button">
+        <span class="tab-ico" data-icon="barbell-outline"></span>
+        <span class="tab-label">Rutinas</span>
+      </button>
+      <button data-view="shop" class="tab" type="button">
+        <span class="tab-ico" data-icon="bag-handle-outline"></span>
+        <span class="tab-label">Tienda</span>
+      </button>
+      <button data-view="profile" class="tab" type="button">
+        <span class="tab-ico" data-icon="person-outline"></span>
+        <span class="tab-label">Perfil</span>
+      </button>
     </nav>
-  </div>
 
-  <div id="toast" class="toast" hidden></div>
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </div>
 </body>
 </html>

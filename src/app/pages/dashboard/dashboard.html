@@ -1,30 +1,33 @@
 <div class="page">
   <div class="banner" *ngIf="offline">
-    <strong>Sin conexión con la API.</strong> Mostrando datos de ejemplo.
-    <span class="mono"> {{ msg }}</span>
+    <app-icon name="cloud-offline-outline" />
+    <div>
+      <strong>Sin conexión con la API.</strong> Mostrando datos de ejemplo.
+      <span class="mono">{{ msg }}</span>
+    </div>
   </div>
 
   <div class="grid kpi">
     <div class="kpi-card">
-      <span class="kpi-ico">👥</span>
+      <span class="kpi-ico"><app-icon name="people-outline" /></span>
       <div>
         <small>Socios totales</small>
-        <strong>{{ kpis.users ?? '—' }}</strong>
-        <em>registrados en el gym</em>
+        <strong>{{ kpis.users ?? '-' }}</strong>
+        <em>registrados en el gimnasio</em>
       </div>
     </div>
 
     <div class="kpi-card">
-      <span class="kpi-ico teal">🎟️</span>
+      <span class="kpi-ico teal"><app-icon name="ribbon-outline" /></span>
       <div>
         <small>Membresías activas</small>
-        <strong>{{ kpis.active_memberships ?? '—' }}</strong>
+        <strong>{{ kpis.active_memberships ?? '-' }}</strong>
         <em>con acceso habilitado</em>
       </div>
     </div>
 
     <div class="kpi-card">
-      <span class="kpi-ico wheat">💵</span>
+      <span class="kpi-ico wheat"><app-icon name="wallet-outline" /></span>
       <div>
         <small>Ingresos del mes</small>
         <strong>{{ money(kpis.revenue_month) }}</strong>
@@ -33,10 +36,10 @@
     </div>
 
     <div class="kpi-card">
-      <span class="kpi-ico coral">⏳</span>
+      <span class="kpi-ico coral"><app-icon name="time-outline" /></span>
       <div>
         <small>Pagos pendientes</small>
-        <strong>{{ kpis.pending_payments ?? '—' }}</strong>
+        <strong>{{ kpis.pending_payments ?? '-' }}</strong>
         <em>esperando revisión</em>
       </div>
     </div>
@@ -46,11 +49,14 @@
     <div class="card aforo-card">
       <div class="card-head">
         <h2>Aforo de hoy</h2>
-        <span class="badge info">en vivo</span>
+        <span class="badge info">En vivo</span>
       </div>
-      <div class="aforo-value">{{ aforo ?? '—' }}</div>
+      <div class="aforo-value">{{ aforo ?? '-' }}</div>
       <p class="muted">Ingresos autorizados registrados hoy en la sede.</p>
-      <a class="btn secondary sm" routerLink="/acceso">Abrir control de acceso</a>
+      <a class="btn secondary sm" routerLink="/acceso">
+        <app-icon name="qr-code-outline" />
+        <span>Abrir control de acceso</span>
+      </a>
     </div>
 
     <div class="card">
@@ -84,14 +90,41 @@
   </div>
 
   <div class="card">
-    <h2>Accesos rápidos</h2>
+    <div class="card-head">
+      <h2>Accesos rápidos</h2>
+      <span class="muted">Tareas frecuentes</span>
+    </div>
     <div class="quick">
-      <a routerLink="/socios"><span>👥</span><strong>Alta de socio</strong><small>Crear usuario, plan y membresía</small></a>
-      <a routerLink="/pagos"><span>💳</span><strong>Revisar pagos</strong><small>Aprobar o rechazar comprobantes</small></a>
-      <a routerLink="/marketplace"><span>🛒</span><strong>Marketplace</strong><small>Productos y pedidos con pickup</small></a>
-      <a routerLink="/rutinas"><span>🏋️</span><strong>Rutinas</strong><small>Planes de entrenamiento</small></a>
-      <a routerLink="/notificaciones"><span>🔔</span><strong>Notificaciones</strong><small>Avisos a socios</small></a>
-      <a routerLink="/acceso"><span>🚦</span><strong>Control de acceso</strong><small>Validar QR y aforo</small></a>
+      <a routerLink="/socios">
+        <span class="quick-ico"><app-icon name="person-outline" /></span>
+        <strong>Alta de socio</strong>
+        <small>Crear usuario, plan y membresía</small>
+      </a>
+      <a routerLink="/pagos">
+        <span class="quick-ico"><app-icon name="card-outline" /></span>
+        <strong>Revisar pagos</strong>
+        <small>Aprobar o rechazar comprobantes</small>
+      </a>
+      <a routerLink="/marketplace">
+        <span class="quick-ico"><app-icon name="storefront-outline" /></span>
+        <strong>Marketplace</strong>
+        <small>Productos y pedidos con pickup</small>
+      </a>
+      <a routerLink="/rutinas">
+        <span class="quick-ico"><app-icon name="barbell-outline" /></span>
+        <strong>Rutinas</strong>
+        <small>Planes de entrenamiento</small>
+      </a>
+      <a routerLink="/notificaciones">
+        <span class="quick-ico"><app-icon name="notifications-outline" /></span>
+        <strong>Notificaciones</strong>
+        <small>Avisos a socios</small>
+      </a>
+      <a routerLink="/acceso">
+        <span class="quick-ico"><app-icon name="qr-code-outline" /></span>
+        <strong>Control de acceso</strong>
+        <small>Validar QR y aforo</small>
+      </a>
     </div>
   </div>
 </div>

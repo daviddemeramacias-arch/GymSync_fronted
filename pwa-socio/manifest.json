@@ -1,14 +1,15 @@
 {
   "name": "GymSync Socio",
   "short_name": "GymSync",
-  "description": "Pase QR, rutinas, tienda y membresía de tu gimnasio.",
+  "description": "Tu pase QR, rutinas, membresía y tienda del gimnasio en una sola app.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#F1F5F9",
+  "background_color": "#F5F8F7",
   "theme_color": "#4C5E51",
   "lang": "es",
+  "categories": ["health", "fitness", "lifestyle"],
   "icons": [
     {
       "src": "./icon.svg",

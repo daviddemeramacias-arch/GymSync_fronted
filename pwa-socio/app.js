@@ -18,6 +18,7 @@
     data: { membership: null, plan: null, routines: [], products: [], aforo: null },
     lastOrder: null,
     installPrompt: null,
+    lastScreen: null,
   };
 
   const viewEl = document.getElementById('view');
@@ -29,6 +30,14 @@
   // ── Utilidades ────────────────────────────────────────────────
   const esc = (v) =>
     String(v ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const ico = (name) => (window.gsIcon ? window.gsIcon(name) : '');
+
+  function hydrateIcons(root) {
+    (root || document).querySelectorAll('[data-icon]').forEach((el) => {
+      if (!el.firstElementChild) el.innerHTML = ico(el.dataset.icon);
+    });
+  }
 
   function toast(msg) {
     toastEl.textContent = msg;
@@ -238,62 +247,164 @@
   }
 
   // ── Login ─────────────────────────────────────────────────────
+  // —— Login ————————————————————————————————————————————————
   function renderLogin() {
     tabbar.hidden = true;
     viewEl.innerHTML = `
       <section class="auth">
-        <div class="logo">GS</div>
-        <h1>GymSync</h1>
-        <p class="sub">Ingresá con el PIN que te dio tu gimnasio.</p>
+        <div class="auth-hero">
+          <span class="auth-grid" aria-hidden="true"></span>
+          <span class="orb orb-a" aria-hidden="true"></span>
+          <span class="orb orb-b" aria-hidden="true"></span>
 
-        <div class="field">
-          <label for="phone">Teléfono</label>
-          <input id="phone" type="tel" inputmode="tel" maxlength="16" placeholder="+593999000002" autocomplete="username" />
-        </div>
-        <div class="field">
-          <label for="pin">PIN de 4 dígitos</label>
-          <input id="pin" type="password" inputmode="numeric" maxlength="4" class="pin" placeholder="••••" autocomplete="current-password" />
-        </div>
-
-        <button class="btn" id="login-btn">Ingresar</button>
-        <button class="btn biometric" id="bio-btn" hidden>Desbloquear con biometría</button>
-        <button class="btn ghost" id="fill-demo-btn" style="margin-top:8px">Usar credenciales demo (socio)</button>
-
-        <p class="foot">Demo: +593999000002 · PIN 1234</p>
-        <p class="foot">¿No tenés PIN? Pedilo en recepción.</p>
-
-        <details>
-          <summary>Opciones avanzadas</summary>
-          <div class="field" style="margin-top:10px">
-            <label for="api">URL de la API</label>
-            <input id="api" type="url" value="${esc(state.api)}" />
+          <div class="auth-brand">
+            <span class="logo">GS</span>
+            <div>
+              <strong>GymSync</strong>
+              <small>App del socio</small>
+            </div>
           </div>
-          <button class="btn demo" id="demo-btn">Ver demo (sin backend)</button>
-        </details>
+
+          <div class="auth-copy">
+            <span class="eyebrow">
+              <span data-icon="sparkles-outline"></span>
+              Todo tu gimnasio, sincronizado
+            </span>
+            <h1>Entrena con todo<br /><span>en su lugar.</span></h1>
+            <p>Tu pase QR, rutinas, membresía y tienda del gimnasio en una sola app.</p>
+          </div>
+
+          <div class="auth-chips">
+            <span class="chip"><span data-icon="qr-code-outline"></span>Pase QR</span>
+            <span class="chip"><span data-icon="barbell-outline"></span>Rutinas</span>
+            <span class="chip"><span data-icon="bag-handle-outline"></span>Tienda</span>
+          </div>
+        </div>
+
+        <div class="auth-sheet">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <h2>Bienvenido de nuevo</h2>
+          <p class="sub">Ingresa con el teléfono y el PIN que te entregó tu gimnasio.</p>
+
+          <div class="field">
+            <label for="phone">Teléfono</label>
+            <div class="input-wrap">
+              <span data-icon="call-outline"></span>
+              <input id="phone" type="tel" inputmode="tel" maxlength="16" placeholder="+593 99 900 0002" autocomplete="username" />
+            </div>
+          </div>
+
+          <div class="field" style="margin-top:14px">
+            <label id="pin-label">PIN de 4 dígitos</label>
+            <div class="pin-row" id="pin-row" role="group" aria-labelledby="pin-label">
+              ${[0, 1, 2, 3].map((i) => `<input class="pin-box" data-pin="${i}" type="password" inputmode="numeric" maxlength="1" autocomplete="${i === 0 ? 'current-password' : 'off'}" aria-label="Dígito ${i + 1}" />`).join('')}
+            </div>
+          </div>
+
+          <button class="btn block" id="login-btn" type="button">
+            <span>Ingresar</span>
+            <span data-icon="arrow-forward"></span>
+          </button>
+
+          <button class="btn ghost block biometric" id="bio-btn" type="button" hidden>
+            <span data-icon="finger-print-outline"></span>
+            <span>Desbloquear con biometría</span>
+          </button>
+
+          <p class="secure-note">
+            <span data-icon="shield-checkmark-outline"></span>
+            <span>Acceso protegido con PIN y sesión segura.</span>
+          </p>
+
+          <div class="demo-row">
+            <button class="btn ghost sm" id="fill-demo-btn" type="button">
+              <span data-icon="keypad-outline"></span>
+              <span>Usar demo</span>
+            </button>
+            <button class="btn ghost sm" id="demo-btn" type="button">
+              <span data-icon="sparkles-outline"></span>
+              <span>Explorar sin cuenta</span>
+            </button>
+          </div>
+
+          <p class="foot">Demo: <strong>+593 99 900 0002</strong> · PIN <strong>1234</strong></p>
+          <p class="foot">¿No tienes PIN? Solicítalo en recepción.</p>
+
+          <details>
+            <summary>Opciones avanzadas</summary>
+            <div class="field">
+              <label for="api">URL de la API</label>
+              <div class="input-wrap">
+                <span data-icon="settings-outline"></span>
+                <input id="api" type="url" value="${esc(state.api)}" />
+              </div>
+            </div>
+          </details>
+        </div>
       </section>
     `;
 
+    hydrateIcons(viewEl);
+
     const phone = viewEl.querySelector('#phone');
-    const pin = viewEl.querySelector('#pin');
+    const pinBoxes = Array.from(viewEl.querySelectorAll('[data-pin]'));
+    const getPin = () => pinBoxes.map((box) => box.value).join('');
 
     viewEl.querySelector('#fill-demo-btn').addEventListener('click', () => {
       phone.value = '+593999000002';
-      pin.value = '1234';
+      pinBoxes.forEach((box, i) => {
+        box.value = '1234'[i];
+        box.classList.toggle('filled', !!box.value);
+      });
+      phone.focus();
     });
 
-    viewEl.querySelector('#login-btn').addEventListener('click', async () => {
-      if (!/^\d{4}$/.test(pin.value)) {
-        toast('El PIN debe tener 4 dígitos');
+    pinBoxes.forEach((box, index) => {
+      box.addEventListener('input', () => {
+        box.value = box.value.replace(/\D/g, '').slice(0, 1);
+        box.classList.toggle('filled', !!box.value);
+        if (box.value && index < pinBoxes.length - 1) pinBoxes[index + 1].focus();
+      });
+      box.addEventListener('keydown', (event) => {
+        if (event.key === 'Backspace' && !box.value && index > 0) {
+          pinBoxes[index - 1].focus();
+        }
+        if (event.key === 'ArrowLeft' && index > 0) pinBoxes[index - 1].focus();
+        if (event.key === 'ArrowRight' && index < pinBoxes.length - 1) pinBoxes[index + 1].focus();
+        if (event.key === 'Enter') viewEl.querySelector('#login-btn').click();
+      });
+      box.addEventListener('paste', (event) => {
+        event.preventDefault();
+        const digits = (event.clipboardData.getData('text') || '').replace(/\D/g, '').slice(0, 4);
+        digits.split('').forEach((digit, offset) => {
+          const target = pinBoxes[index + offset];
+          if (target) {
+            target.value = digit;
+            target.classList.add('filled');
+          }
+        });
+        const next = Math.min(index + digits.length, pinBoxes.length - 1);
+        pinBoxes[next].focus();
+      });
+    });
+
+    const submit = async () => {
+      const pinValue = getPin();
+      if (!/^\d{4}$/.test(pinValue)) {
+        toast('Ingresa un PIN de 4 dígitos');
+        const empty = pinBoxes.find((box) => !box.value);
+        if (empty) empty.focus();
         return;
       }
+
       const btn = viewEl.querySelector('#login-btn');
       btn.disabled = true;
-      btn.textContent = 'Ingresando…';
+      btn.classList.add('loading');
       try {
         const data = await api('/auth/login-pin', {
           method: 'POST',
           auth: false,
-          body: { phone: phone.value.trim(), pin: pin.value },
+          body: { phone: phone.value.trim(), pin: pinValue },
         });
         state.token = data.token;
         state.user = data.user;
@@ -305,9 +416,11 @@
       } catch (e) {
         toast(e.message || 'No se pudo iniciar sesión');
         btn.disabled = false;
-        btn.textContent = 'Ingresar';
+        btn.classList.remove('loading');
       }
-    });
+    };
+
+    viewEl.querySelector('#login-btn').addEventListener('click', submit);
 
     viewEl.querySelector('#demo-btn').addEventListener('click', async () => {
       state.token = 'demo-session';
@@ -333,20 +446,55 @@
     }
   }
 
-  // ── Lock ──────────────────────────────────────────────────────
+  // —— Bloqueo ———————————————————————————————————————————————
   function renderLock() {
     tabbar.hidden = true;
     const name = state.user?.first_name || 'Hola';
     viewEl.innerHTML = `
-      <section class="auth">
-        <div class="logo">GS</div>
-        <h1>Hola, ${esc(name)}</h1>
-        <p class="sub">Desbloqueá tu app con huella o Face ID.</p>
-        <button class="btn" id="unlock-btn">Desbloquear con biometría</button>
-        <button class="btn ghost" id="pin-btn" style="margin-top:10px">Usar PIN</button>
-        <p class="foot">Sesión guardada en este dispositivo.</p>
+      <section class="auth compact">
+        <div class="auth-hero">
+          <span class="auth-grid" aria-hidden="true"></span>
+          <span class="orb orb-a" aria-hidden="true"></span>
+
+          <div class="auth-brand">
+            <span class="logo">GS</span>
+            <div>
+              <strong>GymSync</strong>
+              <small>App del socio</small>
+            </div>
+          </div>
+
+          <div class="auth-copy">
+            <span class="eyebrow">
+              <span data-icon="shield-checkmark-outline"></span>
+              Sesión protegida
+            </span>
+            <h1>Hola, ${esc(name)}</h1>
+            <p>Confirma tu identidad para volver a tu entrenamiento.</p>
+          </div>
+        </div>
+
+        <div class="auth-sheet">
+          <div class="sheet-handle" aria-hidden="true"></div>
+          <span class="lock-ico"><span data-icon="finger-print-outline"></span></span>
+          <h2 style="text-align:center">Desbloquea tu app</h2>
+          <p class="sub" style="text-align:center">Usa huella o Face ID. También puedes volver a ingresar tu PIN.</p>
+
+          <button class="btn block" id="unlock-btn" type="button">
+            <span data-icon="finger-print-outline"></span>
+            <span>Desbloquear ahora</span>
+          </button>
+          <button class="btn ghost block" id="pin-btn" type="button">
+            <span data-icon="keypad-outline"></span>
+            <span>Usar mi PIN</span>
+          </button>
+
+          <p class="foot">Sesión guardada en este dispositivo.</p>
+        </div>
       </section>
     `;
+
+    hydrateIcons(viewEl);
     viewEl.querySelector('#unlock-btn').addEventListener('click', unlockWithBiometric);
     viewEl.querySelector('#pin-btn').addEventListener('click', () => {
       clearSession();
@@ -355,25 +503,30 @@
     });
   }
 
-  // ── Home ──────────────────────────────────────────────────────
   function membershipBadge(status) {
-    const map = { ACTIVE: ['ok', 'Activa'], EXPIRED: ['bad', 'Vencida'], OVERDUE: ['warn', 'En mora'], FROZEN: ['info', 'Congelada'], CANCELLED: ['bad', 'Cancelada'] };
+    const map = {
+      ACTIVE: ['ok', 'Activa'],
+      EXPIRED: ['bad', 'Vencida'],
+      OVERDUE: ['warn', 'En mora'],
+      FROZEN: ['info', 'Congelada'],
+      CANCELLED: ['bad', 'Cancelada'],
+    };
     const [cls, label] = map[status] || ['warn', 'Sin membresía'];
     return `<span class="badge ${cls}">${label}</span>`;
   }
 
   function renderPass() {
-    const uid = state.user?.id || '';
-    const gym = state.user?.gym_id || '';
-    const payload = `gymsync://access?user_id=${encodeURIComponent(uid)}&gym_id=${encodeURIComponent(gym)}`;
     return `
       <div class="pass card">
         <div class="pass-head">
-          <strong>Tu pase de acceso</strong>
+          <div>
+            <small>Pase de acceso</small>
+            <strong>Tu QR personal</strong>
+          </div>
           ${membershipBadge(state.data.membership?.status)}
         </div>
         <div class="qr" id="qr-box"></div>
-        <p class="hint">Mostrá este QR en recepción para ingresar.</p>
+        <p class="hint">Presenta este código en recepción para ingresar.</p>
         <p class="member">${esc(`${state.user?.first_name || ''} ${state.user?.last_name || ''}`.trim())}</p>
       </div>
     `;
@@ -395,116 +548,212 @@
     }
   }
 
+  // —— Inicio ————————————————————————————————————————————————
   function renderHome() {
-    const { membership, plan, routines, aforo } = state.data;
+    const { membership, plan, routines, products, aforo } = state.data;
     const today = new Date().toLocaleDateString('es-EC', { weekday: 'long', day: 'numeric', month: 'long' });
+    const firstName = state.user?.first_name || 'socio';
+
     viewEl.innerHTML = `
-      <div class="top">
-        <div class="avatar">${esc(initials(state.user))}</div>
-        <div class="hello">
-          <small>${esc(today)}</small>
-          <strong>Hola, ${esc(state.user?.first_name || 'socio')}</strong>
+      <div class="home-hero">
+        <div class="home-top">
+          <div class="avatar">${esc(initials(state.user))}</div>
+          <div class="hello">
+            <small>${esc(today)}</small>
+            <strong>Hola, ${esc(firstName)}</strong>
+          </div>
+          <button class="icon-btn" id="refresh-btn" type="button" aria-label="Actualizar datos">
+            <span data-icon="refresh-outline"></span>
+          </button>
         </div>
-        <button class="icon-btn" id="refresh-btn" title="Actualizar">⟳</button>
+
+        <div class="hero-status">
+          ${membershipBadge(membership?.status)}
+          <span class="hero-meta">${plan ? esc(plan.name) : 'Sin plan activo'}${membership?.end_date ? ` · vence ${esc(fmtDate(membership.end_date))}` : ''}</span>
+        </div>
+
+        <div class="hero-stats">
+          <div><small>Aforo hoy</small><strong>${aforo ?? '—'}</strong></div>
+          <div><small>Rutinas</small><strong>${routines.length}</strong></div>
+          <div><small>Tienda</small><strong>${products.length}</strong></div>
+        </div>
       </div>
 
-      ${state.offline ? '<div class="card" style="padding:10px 12px;font-size:12px;color:#92400e;background:rgba(245,158,11,.12);border-color:rgba(245,158,11,.35)">Sin conexión · mostrando lo último guardado</div>' : ''}
+      ${state.offline ? `
+      <div class="notice">
+        <span data-icon="cloud-offline-outline"></span>
+        <span>Sin conexión. Mostrando la última información guardada en tu celular.</span>
+      </div>` : ''}
 
       ${renderPass()}
 
       <div class="grid2">
-        <button class="mini" data-goto="routines">
-          <span>🏋️</span><small>Tu rutina</small><strong>${esc(routines[0]?.name || 'Sin asignar')}</strong>
+        <button class="mini" data-goto="routines" type="button">
+          <span class="mini-ico"><span data-icon="barbell-outline"></span></span>
+          <small>Tu rutina</small>
+          <strong>${esc(routines[0]?.name || 'Sin asignar')}</strong>
         </button>
-        <button class="mini" data-goto="shop">
-          <span>🛒</span><small>Tienda</small><strong>${state.data.products.length} productos</strong>
+        <button class="mini" data-goto="shop" type="button">
+          <span class="mini-ico coral"><span data-icon="bag-handle-outline"></span></span>
+          <small>Tienda</small>
+          <strong>${products.length} productos</strong>
         </button>
-        <button class="mini" data-goto="profile">
-          <span>🎟️</span><small>Tu plan</small><strong>${esc(plan?.name || 'Sin plan')}</strong>
+        <button class="mini" data-goto="profile" type="button">
+          <span class="mini-ico wheat"><span data-icon="ribbon-outline"></span></span>
+          <small>Tu plan</small>
+          <strong>${esc(plan?.name || 'Sin plan')}</strong>
         </button>
         <div class="mini" style="cursor:default">
-          <span>👥</span><small>Aforo hoy</small><strong>${aforo ?? '—'} personas</strong>
+          <span class="mini-ico moss"><span data-icon="pulse-outline"></span></span>
+          <small>Aforo ahora</small>
+          <strong>${aforo ?? '—'} personas</strong>
         </div>
       </div>
 
       <div class="card">
         <h2>Estado de tu membresía</h2>
         <div class="kv"><span>Estado</span><strong>${membershipBadge(membership?.status)}</strong></div>
-        <div class="kv"><span>Vence</span><strong>${membership ? fmtDate(membership.end_date) : '—'}</strong></div>
         <div class="kv"><span>Plan</span><strong>${esc(plan?.name || '—')}</strong></div>
+        <div class="kv"><span>Vence</span><strong>${membership ? esc(fmtDate(membership.end_date)) : '—'}</strong></div>
       </div>
 
       <div class="card">
-        <h2>Acceso rápido</h2>
+        <h2>Cómo funciona tu pase</h2>
         <div class="list-item">
-          <div class="bullet">🎟️</div>
-          <div class="body"><strong>Pase QR de un solo uso</strong><p>Generá tu pase desde el inicio y presentalo en recepción.</p></div>
+          <div class="bullet"><span data-icon="qr-code-outline"></span></div>
+          <div class="body">
+            <strong>Un QR, un ingreso</strong>
+            <p>Presenta tu pase en recepción. El equipo valida tu membresía al instante.</p>
+          </div>
         </div>
         <div class="list-item">
-          <div class="bullet">📶</div>
-          <div class="body"><strong>Funciona sin conexión</strong><p>Tus rutinas y pase quedan guardados en el celular.</p></div>
+          <div class="bullet moss"><span data-icon="cloud-offline-outline"></span></div>
+          <div class="body">
+            <strong>Funciona sin conexión</strong>
+            <p>Tu pase, rutinas y membresía quedan guardados en el celular.</p>
+          </div>
         </div>
       </div>
     `;
 
+    hydrateIcons(viewEl);
     drawQr();
     viewEl.querySelector('#refresh-btn').addEventListener('click', async () => {
       await refresh();
       render();
-      toast('Actualizado');
+      toast('Datos actualizados');
     });
     viewEl.querySelectorAll('[data-goto]').forEach((el) =>
       el.addEventListener('click', () => go(el.dataset.goto))
     );
   }
 
+  // —— Rutinas ———————————————————————————————————————————————
   function renderRoutines() {
     const routines = state.data.routines || [];
-    const diff = { BEGINNER: 'Principiante', INTERMEDIATE: 'Intermedio', ADVANCED: 'Avanzado' };
+    const diff = {
+      BEGINNER: ['Principiante', 'ok'],
+      INTERMEDIATE: ['Intermedio', 'info'],
+      ADVANCED: ['Avanzado', 'warn'],
+    };
+
     viewEl.innerHTML = `
-      <div class="top">
-        <div class="hello"><small>Entrenamiento</small><strong>Mis rutinas</strong></div>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><span data-icon="barbell-outline"></span>Entrenamiento</span>
+          <h2>Mis rutinas</h2>
+        </div>
+        <span class="count">${routines.length} ${routines.length === 1 ? 'programa' : 'programas'}</span>
       </div>
-      ${routines.length ? `<div class="card">${routines.map((r) => `
-        <div class="list-item">
-          <div class="bullet">🏋️</div>
-          <div class="body">
-            <strong>${esc(r.name)}</strong>
-            <p>${esc(r.description || 'Rutina asignada por tu entrenador')}</p>
-            <p style="margin-top:6px">
-              <span class="badge info">${esc(diff[r.difficulty] || r.difficulty || 'General')}</span>
-              <span class="badge ok">${esc(r.duration_weeks || 4)} semanas</span>
-            </p>
-          </div>
-        </div>`).join('')}</div>` : `<div class="card empty"><strong>Sin rutinas todavía</strong>Tu entrenador va a asignarte una rutina.</div>`}
+
+      ${routines.length ? `<div class="card">${routines.map((r) => {
+        const [label, cls] = diff[r.difficulty] || [r.difficulty || 'General', 'info'];
+        return `
+          <div class="routine">
+            <span class="routine-ico"><span data-icon="fitness-outline"></span></span>
+            <div class="routine-body">
+              <strong>${esc(r.name)}</strong>
+              <p>${esc(r.description || 'Rutina asignada por tu entrenador.')}</p>
+              <div class="tags">
+                <span class="badge ${cls}">${esc(label)}</span>
+                <span class="badge info">${esc(r.duration_weeks || 4)} semanas</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}</div>` : `
+      <div class="card empty">
+        <strong>Sin rutinas todavía</strong>
+        Tu entrenador asignará tu programa muy pronto.
+      </div>`}
+
       <div class="card">
-        <h2>Consejo</h2>
-        <p style="margin:0;font-size:12.5px;color:var(--muted);line-height:1.6">Registrá tu progreso en recepción para que el entrenador ajuste tus cargas.</p>
+        <h2>Recomendación</h2>
+        <div class="kv"><span>Antes de entrenar</span><strong>Calienta 8–10 min</strong></div>
+        <div class="kv"><span>Hidratación</span><strong>500 ml por sesión</strong></div>
+        <div class="kv"><span>Progreso</span><strong>Regístralo en recepción</strong></div>
       </div>
     `;
+
+    hydrateIcons(viewEl);
   }
 
+  // —— Tienda ————————————————————————————————————————————————
   function renderShop() {
     const products = state.data.products || [];
+
     viewEl.innerHTML = `
-      <div class="top"><div class="hello"><small>Marketplace</small><strong>Tienda del gym</strong></div></div>
-      ${state.lastOrder ? `<div class="card" style="background:rgba(16,185,129,.08);border-color:rgba(16,185,129,.35)">
-        <h2>Pedido confirmado</h2>
-        <p style="margin:0;font-size:12.5px">Mostrá este token de pickup en mostrador:</p>
-        <p style="font-size:26px;font-weight:800;letter-spacing:6px;color:#047857;margin:8px 0 0">${esc(state.lastOrder)}</p>
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><span data-icon="storefront-outline"></span>Marketplace</span>
+          <h2>Tienda del gym</h2>
+        </div>
+        <span class="count">${products.length} productos</span>
+      </div>
+
+      ${state.lastOrder ? `
+      <div class="card order-token">
+        <span class="token-label"><span data-icon="checkmark-circle"></span>Pedido confirmado</span>
+        <div class="token-code">${esc(state.lastOrder)}</div>
+        <p>Retira tu pedido en mostrador mostrando este código.</p>
       </div>` : ''}
+
       <div class="card">
         ${products.length ? products.map((p) => `
           <div class="product">
+            <span class="product-ico"><span data-icon="bag-handle-outline"></span></span>
             <div class="name">
               <strong>${esc(p.name)}</strong>
-              <small>${esc(p.stock)} disponibles</small>
+              <small>${p.stock > 0 ? `${esc(p.stock)} disponibles` : 'Sin stock'}</small>
             </div>
             <span class="price">${money(p.price)}</span>
-            <button class="btn sm" data-buy="${esc(p.id)}" ${p.stock > 0 ? '' : 'disabled'}>Comprar</button>
-          </div>`).join('') : `<div class="empty"><strong>Sin productos</strong>La tienda todavía no tiene artículos.</div>`}
+            <button class="btn sm" data-buy="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>Comprar</button>
+          </div>`).join('') : `
+          <div class="empty">
+            <strong>Tienda en preparación</strong>
+            Muy pronto habrá suplementos y accesorios.
+          </div>`}
+      </div>
+
+      <div class="card">
+        <h2>Cómo retirar tu pedido</h2>
+        <div class="list-item">
+          <div class="bullet coral"><span data-icon="cart-outline"></span></div>
+          <div class="body">
+            <strong>Compra desde la app</strong>
+            <p>Confirma el producto y se genera un código de retiro.</p>
+          </div>
+        </div>
+        <div class="list-item">
+          <div class="bullet wheat"><span data-icon="ticket-outline"></span></div>
+          <div class="body">
+            <strong>Recoge en mostrador</strong>
+            <p>Paga y retira en recepción con tu código.</p>
+          </div>
+        </div>
       </div>
     `;
+
+    hydrateIcons(viewEl);
     viewEl.querySelectorAll('[data-buy]').forEach((btn) =>
       btn.addEventListener('click', () => buy(btn.dataset.buy))
     );
@@ -531,50 +780,81 @@
     }
   }
 
+  // —— Perfil ————————————————————————————————————————————————
   function renderProfile() {
     const { membership, plan } = state.data;
     const hasBio = !!localStorage.getItem(CRED_KEY);
+    const fullName = `${state.user?.first_name || ''} ${state.user?.last_name || ''}`.trim() || 'Socio GymSync';
+
     viewEl.innerHTML = `
-      <div class="top">
+      <div class="profile-hero">
         <div class="avatar">${esc(initials(state.user))}</div>
         <div class="hello">
-          <small>Socio</small>
-          <strong>${esc(`${state.user?.first_name || ''} ${state.user?.last_name || ''}`.trim())}</strong>
+          <small>Tu perfil</small>
+          <strong>${esc(fullName)}</strong>
+          <p>${esc(state.user?.phone || '')}</p>
         </div>
       </div>
 
       <div class="card">
-        <h2>Mis datos</h2>
-        <div class="kv"><span>Teléfono</span><strong>${esc(state.user?.phone || '—')}</strong></div>
-        <div class="kv"><span>Gym ID</span><strong>${esc(state.user?.gym_id || '—')}</strong></div>
-        <div class="kv"><span>Membresía</span><strong>${membershipBadge(membership?.status)}</strong></div>
+        <h2>Membresía</h2>
+        <div class="kv"><span>Estado</span><strong>${membershipBadge(membership?.status)}</strong></div>
         <div class="kv"><span>Plan</span><strong>${esc(plan?.name || '—')}</strong></div>
-        <div class="kv"><span>Vence</span><strong>${membership ? fmtDate(membership.end_date) : '—'}</strong></div>
+        <div class="kv"><span>Vence</span><strong>${membership ? esc(fmtDate(membership.end_date)) : '—'}</strong></div>
+        <div class="kv"><span>Gym ID</span><strong>${esc(state.user?.gym_id || '—')}</strong></div>
       </div>
 
       <div class="card">
-        <h2>Acceso biométrico</h2>
-        <p style="margin:0 0 12px;font-size:12.5px;color:var(--muted);line-height:1.5">
-          ${hasBio ? 'Huella o Face ID activado para desbloquear la app.' : 'Activá huella o Face ID para entrar sin escribir el PIN.'}
-        </p>
-        <button class="btn ${hasBio ? 'ghost' : 'secondary'}" id="bio-toggle">
-          ${hasBio ? 'Desactivar biometría' : 'Activar biometría'}
-        </button>
+        <h2>Seguridad</h2>
+        <div class="switch-row">
+          <div class="switch-copy">
+            <span data-icon="finger-print-outline"></span>
+            <div>
+              <strong>Acceso biométrico</strong>
+              <small>${hasBio ? 'Huella o Face ID activado.' : 'Entra sin escribir tu PIN.'}</small>
+            </div>
+          </div>
+          <button class="switch ${hasBio ? 'on' : ''}" id="bio-toggle" type="button" role="switch" aria-checked="${hasBio}"></button>
+        </div>
+        <div class="switch-row">
+          <div class="switch-copy">
+            <span data-icon="qr-code-outline"></span>
+            <div>
+              <strong>Pase QR personal</strong>
+              <small>Disponible en la pestaña Inicio.</small>
+            </div>
+          </div>
+          <span class="badge ok">Activo</span>
+        </div>
       </div>
 
       <div class="card">
         <h2>Preferencias</h2>
-        <div class="field" style="margin-bottom:10px">
-          <label style="color:var(--muted)">URL de la API</label>
-          <input id="api-url" value="${esc(state.api)}" style="padding:10px 12px;border:1px solid var(--line);border-radius:10px;width:100%" />
+        <div class="field">
+          <label for="api-url">URL de la API</label>
+          <div class="input-wrap">
+            <span data-icon="settings-outline"></span>
+            <input id="api-url" type="url" value="${esc(state.api)}" />
+          </div>
         </div>
-        <button class="btn ghost sm" id="save-api">Guardar URL</button>
+        <button class="btn ghost sm block" id="save-api" type="button" style="margin-top:12px">
+          <span data-icon="checkmark-circle-outline"></span>
+          <span>Guardar conexión</span>
+        </button>
       </div>
 
-      <button class="btn ghost" id="install-btn" hidden style="margin-bottom:10px">Instalar app en el celular</button>
-      <button class="btn danger" id="logout-btn">Cerrar sesión</button>
-      <p style="text-align:center;font-size:11px;color:var(--muted);margin-top:16px">GymSync Socio · v1.0</p>
+      <button class="btn ghost block" id="install-btn" type="button" hidden>
+        <span data-icon="download-outline"></span>
+        <span>Instalar app en el celular</span>
+      </button>
+      <button class="btn danger block" id="logout-btn" type="button">
+        <span data-icon="log-out-outline"></span>
+        <span>Cerrar sesión</span>
+      </button>
+      <p class="version">GymSync Socio · v1.0</p>
     `;
+
+    hydrateIcons(viewEl);
 
     viewEl.querySelector('#bio-toggle').addEventListener('click', async () => {
       if (localStorage.getItem(CRED_KEY)) {
@@ -594,7 +874,7 @@
       const value = viewEl.querySelector('#api-url').value.trim() || DEFAULT_API;
       state.api = value;
       localStorage.setItem(API_KEY, value);
-      toast('URL guardada');
+      toast('Conexión guardada');
     });
 
     const installBtn = viewEl.querySelector('#install-btn');
@@ -617,7 +897,7 @@
     });
   }
 
-  // ── Router ────────────────────────────────────────────────────
+  // —— Router ————————————————————————————————————————————————
   function go(view) {
     state.view = view;
     render();
@@ -631,7 +911,15 @@
   }
 
   function render() {
+    const screen = !state.user ? 'auth' : state.locked ? 'lock' : state.view;
+    if (state.lastScreen !== screen) {
+      state.lastScreen = screen;
+      window.scrollTo(0, 0);
+    }
+
+    viewEl.classList.toggle('auth-view', !state.user || state.locked);
     offlineBanner.hidden = !state.offline;
+
     if (!state.user) return renderLogin();
     if (state.locked) return renderLock();
 
@@ -641,10 +929,13 @@
     else if (state.view === 'shop') renderShop();
     else if (state.view === 'profile') renderProfile();
     else renderHome();
+
+    hydrateIcons(viewEl);
   }
 
-  // ── Arranque ──────────────────────────────────────────────────
   async function init() {
+    hydrateIcons(document);
+
     try {
       const raw = localStorage.getItem(SESSION_KEY);
       if (raw) {

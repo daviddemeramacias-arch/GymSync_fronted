@@ -4,15 +4,26 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuthService } from './core/auth.service';
+import { Icon } from './shared/icon';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
   '/socios': 'Socios y membresías',
   '/acceso': 'Control de acceso',
-  '/pagos': 'Pagos',
+  '/pagos': 'Pagos y cobros',
   '/marketplace': 'Marketplace',
   '/rutinas': 'Rutinas',
   '/notificaciones': 'Notificaciones',
+};
+
+const SUBTITLES: Record<string, string> = {
+  '/dashboard': 'Resumen operativo de tu gimnasio',
+  '/socios': 'Altas, planes y renovaciones',
+  '/acceso': 'Ingresos y aforo en tiempo real',
+  '/pagos': 'Comprobantes, aprobaciones y arqueo',
+  '/marketplace': 'Productos y pedidos desde la PWA',
+  '/rutinas': 'Programas de entrenamiento',
+  '/notificaciones': 'Comunicación con tus socios',
 };
 
 const ROLES: Record<number, string> = {
@@ -23,7 +34,7 @@ const ROLES: Record<number, string> = {
 };
 
 @Component({
-  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [CommonModule, RouterOutlet, RouterLink, RouterLinkActive, Icon],
   selector: 'app-root',
   styleUrl: './app.scss',
   templateUrl: './app.html',
@@ -33,7 +44,9 @@ export class App {
   auth = inject(AuthService);
 
   showShell = false;
+  menuOpen = false;
   pageTitle = 'Dashboard';
+  pageSubtitle = SUBTITLES['/dashboard'];
   today = new Date().toLocaleDateString('es-EC', {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
@@ -49,6 +62,16 @@ export class App {
     const path = (url || '/').split('?')[0];
     this.showShell = path !== '/' && path !== '';
     this.pageTitle = TITLES[path] || 'GymSync';
+    this.pageSubtitle = SUBTITLES[path] || 'Panel del gimnasio';
+    this.menuOpen = false;
+  }
+
+  toggleMenu() {
+    this.menuOpen = !this.menuOpen;
+  }
+
+  closeMenu() {
+    this.menuOpen = false;
   }
 
   get userName(): string {
@@ -71,7 +94,7 @@ export class App {
 
   get gymId(): string {
     const u = this.auth.user();
-    return u?.gym_id ? String(u.gym_id).slice(0, 8) : '—';
+    return u?.gym_id ? String(u.gym_id).slice(0, 8) : '-';
   }
 
   logout() {

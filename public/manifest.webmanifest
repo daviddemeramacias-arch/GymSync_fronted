@@ -1,9 +1,11 @@
 {
   "name": "GymSync Admin",
   "short_name": "GymSync",
+  "description": "Panel de gestión de socios, cobros, accesos y marketplace.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#4C5E51",
-  "theme_color": "#F4806A",
+  "background_color": "#F8FAFC",
+  "theme_color": "#4C5E51",
+  "lang": "es",
   "icons": [ { "src": "favicon.ico", "sizes": "48x48", "type": "image/x-icon" } ]
 }
