@@ -1,4 +1,4 @@
-const CACHE = 'gymsync-pwa-v9';
+const CACHE = 'gymsync-pwa-v14';
 const ASSETS = [
   './',
   './index.html',
@@ -6,7 +6,7 @@ const ASSETS = [
   './app.js',
   './manifest.json',
   './icon.svg',
-  './logo-gymsync-white.png',
+  './logo-gymsync-dark.png',
   './vendor/icons.js',
   './vendor/qrcode.js',
 ];

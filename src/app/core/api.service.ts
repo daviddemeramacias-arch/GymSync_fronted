@@ -49,6 +49,10 @@ export class ApiService {
   deactivateUser(id: string) {
     return this.http.patch<any>(`${this.base}/members/users/${id}/deactivate`, {});
   }
+
+  deleteUser(id: string) {
+    return this.http.delete<any>(`${this.base}/members/users/${id}`);
+  }
   updateMembershipPlan(id: string, plan_id: string) {
     return this.http.patch<any>(`${this.base}/members/memberships/${id}/plan`, { plan_id });
   }

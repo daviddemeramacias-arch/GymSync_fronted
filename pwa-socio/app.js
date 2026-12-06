@@ -2,7 +2,31 @@
 (() => {
   'use strict';
 
-  const DEFAULT_API = 'http://localhost:3000/api/v1';
+  // La API corre en esta misma computadora, puerto 3000: se arma con el host
+  // desde el que se abrió la PWA para que funcione igual en la PC
+  // (localhost) y desde el celular en la red local (192.168.x.x).
+  const API_ORIGIN =
+    location.protocol === 'http:' || location.protocol === 'https:'
+      ? `${location.protocol}//${location.hostname}`
+      : 'http://localhost';
+  // Detrás de un túnel HTTPS (puerto estándar) la API se sirve en este mismo
+  // origen bajo /api/v1. Si es un túnel temporal (loca.lt/cloudflared) se usa
+  // la URL de la API tunelizada, o ?api=... para sobreescribirla.
+  const TUNNEL_API = 'https://true-oranges-lead.loca.lt/api/v1';
+  const isTunnelHost = /\.(loca\.lt|trycloudflare\.com|ngrok-free\.app|ngrok\.io)$/i.test(location.hostname);
+  const urlApi = new URLSearchParams(location.search).get('api');
+  if (urlApi) {
+    try { localStorage.setItem('gymsync-api', urlApi.replace(/\/$/, '')); } catch {}
+  }
+  // En túnel temporal: usar la API tunelizada (evita localhost/ mismo origen).
+  if (isTunnelHost && !urlApi) {
+    try { localStorage.setItem('gymsync-api', TUNNEL_API); } catch {}
+  }
+  const DEFAULT_API = isTunnelHost
+    ? (localStorage.getItem('gymsync-api') || TUNNEL_API)
+    : (location.port
+      ? `${API_ORIGIN}:3000/api/v1`
+      : `${location.origin}/api/v1`);
   const SESSION_KEY = 'gymsync-session';
   const CACHE_KEY = 'gymsync-cache';
   const CRED_KEY = 'gymsync-cred';
@@ -432,9 +456,14 @@
     viewEl.innerHTML = `
       <section class="bank">
         <header class="bank-head">
-          <span class="bank-pattern" aria-hidden="true"></span>
+          <div class="bank-top">
+            <button class="bank-top-link" id="help-btn" type="button">Ayuda</button>
+            <span class="bank-version">Versión 1.0.0</span>
+            <span class="bank-app-name">GymSync</span>
+          </div>
+
           <div class="bank-logo-top">
-            <img src="./logo-gymsync-white.png" alt="GymSync" width="662" height="481" />
+            <img src="./logo-gymsync-dark.png" alt="GymSync" width="662" height="481" />
             <span class="bank-logo-sub">App del socio</span>
           </div>
         </header>
@@ -451,28 +480,6 @@
             <span>Explorar sin cuenta</span>
             <span data-icon="arrow-forward"></span>
           </button>
-
-          <div class="bank-security">
-            <span data-icon="shield-checkmark-outline"></span>
-            <span>Acceso protegido. Nunca compartas tu clave con nadie.</span>
-          </div>
-
-          <details class="bank-advanced">
-            <summary><span data-icon="settings-outline"></span>Opciones avanzadas</summary>
-            <div class="field">
-              <label for="api">URL de la API</label>
-              <div class="input-wrap">
-                <span data-icon="settings-outline"></span>
-                <input id="api" type="url" value="${esc(state.api)}" />
-              </div>
-            </div>
-            <button class="btn ghost sm block" id="save-api-login" type="button">
-              <span data-icon="checkmark-circle-outline"></span>
-              <span>Guardar conexión</span>
-            </button>
-          </details>
-
-          <p class="bank-foot">GymSync · Acceso seguro para socios</p>
         </div>
       </section>
     `;
@@ -488,10 +495,8 @@
 
     viewEl.querySelector('#demo-btn').addEventListener('click', demoLogin);
 
-    viewEl.querySelector('#save-api-login').addEventListener('click', () => {
-      state.api = viewEl.querySelector('#api').value.trim() || DEFAULT_API;
-      localStorage.setItem(API_KEY, state.api);
-      toast('Conexión guardada');
+    viewEl.querySelector('#help-btn').addEventListener('click', () => {
+      toast('Para ayuda, acércate a recepción o escribe al WhatsApp de tu gimnasio.');
     });
   }
 
@@ -637,7 +642,6 @@
     viewEl.innerHTML = `
       <section class="bank bank-detail">
         <header class="bank-head compact">
-          <span class="bank-pattern" aria-hidden="true"></span>
           <div class="bank-topbar">
             <button class="bank-back" id="bank-back" type="button" aria-label="Volver">
               <span data-icon="chevron-back"></span>

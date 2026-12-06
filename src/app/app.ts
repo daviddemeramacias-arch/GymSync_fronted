@@ -8,7 +8,9 @@ import { Icon } from './shared/icon';
 
 const TITLES: Record<string, string> = {
   '/dashboard': 'Dashboard',
-  '/socios': 'Socios y membresías',
+  '/socios/nuevo-plan': 'Nuevo plan',
+  '/socios/todos': 'Todos los socios',
+  '/socios': 'Socios y membresias',
   '/acceso': 'Control de acceso',
   '/pagos': 'Pagos y cobros',
   '/marketplace': 'Marketplace',
@@ -18,12 +20,14 @@ const TITLES: Record<string, string> = {
 
 const SUBTITLES: Record<string, string> = {
   '/dashboard': 'Resumen operativo de tu gimnasio',
+  '/socios/nuevo-plan': 'Crea y administra los planes de membresia',
+  '/socios/todos': 'Lista completa de socios del gimnasio',
   '/socios': 'Altas, planes y renovaciones',
   '/acceso': 'Ingresos y aforo en tiempo real',
   '/pagos': 'Comprobantes, aprobaciones y arqueo',
   '/marketplace': 'Productos y pedidos desde la PWA',
   '/rutinas': 'Programas de entrenamiento',
-  '/notificaciones': 'Comunicación con tus socios',
+  '/notificaciones': 'Comunicacion con tus socios',
 };
 
 const ROLES: Record<number, string> = {

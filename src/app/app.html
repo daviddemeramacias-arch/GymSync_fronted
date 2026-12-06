@@ -15,8 +15,14 @@
       <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="grid-outline" /><span>Dashboard</span>
       </a>
-      <a routerLink="/socios" routerLinkActive="active" (click)="closeMenu()">
+      <a routerLink="/socios" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
         <app-icon name="people-outline" /><span>Socios</span>
+      </a>
+      <a routerLink="/socios/nuevo-plan" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+        <app-icon name="add-circle-outline" /><span>Nuevo plan</span>
+      </a>
+      <a routerLink="/socios/todos" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+        <app-icon name="list-outline" /><span>Todos los Socios</span>
       </a>
       <a routerLink="/acceso" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="qr-code-outline" /><span>Accesos</span>

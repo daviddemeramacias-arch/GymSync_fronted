@@ -1,0 +1,106 @@
+<div class="page">
+  <div class="card">
+    <div class="head">
+      <div>
+        <h2>Todos los socios</h2>
+        <p class="muted">Usuarios, PIN, plan y Gym ID de este gimnasio.</p>
+      </div>
+      <div class="head-actions">
+        <span class="badge info">{{ socios.length }} {{ socios.length === 1 ? 'socio' : 'socios' }}</span>
+        <button class="btn ghost sm" (click)="loadSocios()" [disabled]="loading">
+          {{ loading ? 'Cargando...' : 'Actualizar' }}
+        </button>
+      </div>
+    </div>
+
+    <p class="banner" [class.error]="isError" [class.ok]="!isError" *ngIf="msg">{{ msg }}</p>
+
+    <div class="empty" *ngIf="!socios.length && !loading">
+      <strong>Todavia no hay socios</strong>
+      Crea el primero desde la opcion "Socios".
+    </div>
+
+    <div class="table-wrap" *ngIf="socios.length">
+      <table>
+        <thead>
+          <tr>
+            <th>Socio</th>
+            <th>Telefono</th>
+            <th>PIN</th>
+            <th>Plan</th>
+            <th>Gym ID</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <ng-container *ngFor="let s of socios">
+            <tr>
+              <td>
+                <strong>{{ s.first_name }} {{ s.last_name }}</strong>
+                <span class="sub">{{ s.email || 'Sin correo' }}</span>
+              </td>
+              <td class="mono">{{ s.phone }}</td>
+              <td>
+                <span class="pin">{{ pinLabel(s) }}</span>
+                <button class="link" (click)="regeneratePin(s)">Regenerar PIN</button>
+              </td>
+              <td>{{ s.plan_name || 'Sin plan' }}</td>
+              <td><span class="gym-pill mono">{{ s.gym_id || '---' }}</span></td>
+              <td>
+                <span class="badge" [ngClass]="statusClass(s.status)">
+                  {{ statusLabel(s.status) }}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button class="btn ghost sm" (click)="openEdit(s)">Editar</button>
+                  <button class="btn danger sm" (click)="deactivate(s)" [disabled]="s.status === 'INACTIVE'">
+                    Dar de baja
+                  </button>
+                  <button class="btn danger sm" (click)="deleteSocio(s)">
+                    Eliminar
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="edit-row" *ngIf="editingId === s.id">
+              <td colspan="7">
+                <div class="edit-grid">
+                  <div>
+                    <label>Nombre</label>
+                    <input [(ngModel)]="edit.first_name" />
+                  </div>
+                  <div>
+                    <label>Apellido</label>
+                    <input [(ngModel)]="edit.last_name" />
+                  </div>
+                  <div>
+                    <label>Telefono</label>
+                    <input [(ngModel)]="edit.phone" />
+                  </div>
+                  <div>
+                    <label>Correo</label>
+                    <input [(ngModel)]="edit.email" type="email" />
+                  </div>
+                  <div>
+                    <label>Plan</label>
+                    <select [(ngModel)]="edit.plan_id">
+                      <option value="">Sin cambio de plan</option>
+                      <option *ngFor="let p of plans" [value]="p.id">{{ p.name }}</option>
+                    </select>
+                  </div>
+                  <div class="edit-actions">
+                    <button class="btn sm" (click)="saveEdit(s)">Guardar</button>
+                    <button class="btn ghost sm" (click)="closeEdit()">Cancelar</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
