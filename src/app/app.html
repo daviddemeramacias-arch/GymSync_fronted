@@ -32,8 +32,17 @@
       </a>
 
       <span class="nav-label">Crecimiento</span>
-      <a routerLink="/marketplace" routerLinkActive="active" (click)="closeMenu()">
+      <a routerLink="/marketplace" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
         <app-icon name="storefront-outline" /><span>Marketplace</span>
+      </a>
+      <a routerLink="/marketplace/nuevo-producto" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+        <app-icon name="add-circle-outline" /><span>Nuevo producto</span>
+      </a>
+      <a routerLink="/marketplace/registrar-pedido" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+        <app-icon name="receipt-outline" /><span>Registrar pedido</span>
+      </a>
+      <a routerLink="/marketplace/catalogo" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+        <app-icon name="list-outline" /><span>Catálogo</span>
       </a>
       <a routerLink="/rutinas" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="barbell-outline" /><span>Rutinas</span>

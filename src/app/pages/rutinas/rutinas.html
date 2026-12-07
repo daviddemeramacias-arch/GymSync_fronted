@@ -39,8 +39,11 @@
         <option *ngFor="let r of routines" [value]="r.id">{{ r.name }}</option>
       </select>
 
-      <label for="auser">User ID del socio</label>
-      <input id="auser" [(ngModel)]="assign.user_id" class="mono" placeholder="uuid del socio" />
+      <label for="auser">Socio</label>
+      <select id="auser" [(ngModel)]="assign.user_id">
+        <option value="">Selecciona un socio</option>
+        <option *ngFor="let s of socios" [value]="s.id">{{ s.first_name }} {{ s.last_name }} - {{ s.phone }} ({{ s.gym_id || '---' }})</option>
+      </select>
 
       <div class="actions">
         <button class="btn secondary" (click)="assignRoutine()">Asignar rutina</button>
@@ -49,8 +52,11 @@
       <h3 class="sub-title">Sugerencia inteligente</h3>
       <div class="form-row">
         <div>
-          <label for="suser">User ID</label>
-          <input id="suser" [(ngModel)]="sugUser" class="mono" placeholder="uuid del socio" />
+          <label for="suser">Socio</label>
+          <select id="suser" [(ngModel)]="sugUser">
+            <option value="">Selecciona un socio</option>
+            <option *ngFor="let s of socios" [value]="s.id">{{ s.first_name }} {{ s.last_name }}</option>
+          </select>
         </div>
         <button class="btn ghost" (click)="suggest()">Sugerir +5%</button>
       </div>
@@ -91,8 +97,11 @@
     <h2>Registrar progreso (bitácora)</h2>
     <div class="form-row">
       <div>
-        <label for="luser">User ID</label>
-        <input id="luser" [(ngModel)]="log.user_id" class="mono" />
+        <label for="luser">Socio</label>
+        <select id="luser" [(ngModel)]="log.user_id">
+          <option value="">Selecciona un socio</option>
+          <option *ngFor="let s of socios" [value]="s.id">{{ s.first_name }} {{ s.last_name }}</option>
+        </select>
       </div>
       <div>
         <label for="lex">Ejercicio</label>

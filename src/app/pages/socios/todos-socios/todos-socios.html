@@ -28,6 +28,7 @@
             <th>Telefono</th>
             <th>PIN</th>
             <th>Plan</th>
+            <th>Vencimiento</th>
             <th>Gym ID</th>
             <th>Estado</th>
             <th>Acciones</th>
@@ -46,6 +47,13 @@
                 <button class="link" (click)="regeneratePin(s)">Regenerar PIN</button>
               </td>
               <td>{{ s.plan_name || 'Sin plan' }}</td>
+              <td>
+                <div class="vence-cell">
+                  <strong>{{ formatDate(s.end_date) }}</strong>
+                  <span class="sub">{{ daysLeft(s) }}</span>
+                  <button class="link" (click)="openExtend(s)" [disabled]="!s.membership_id">+ Extender dias</button>
+                </div>
+              </td>
               <td><span class="gym-pill mono">{{ s.gym_id || '---' }}</span></td>
               <td>
                 <span class="badge" [ngClass]="statusClass(s.status)">
@@ -66,7 +74,7 @@
             </tr>
 
             <tr class="edit-row" *ngIf="editingId === s.id">
-              <td colspan="7">
+              <td colspan="8">
                 <div class="edit-grid">
                   <div>
                     <label>Nombre</label>
@@ -94,6 +102,23 @@
                   <div class="edit-actions">
                     <button class="btn sm" (click)="saveEdit(s)">Guardar</button>
                     <button class="btn ghost sm" (click)="closeEdit()">Cancelar</button>
+                  </div>
+                </div>
+              </td>
+            </tr>
+
+            <tr class="edit-row" *ngIf="extendingId === s.id">
+              <td colspan="8">
+                <div class="extend-box">
+                  <div class="extend-info">
+                    <strong>Extender membresia</strong>
+                    <span class="sub">Vence: {{ formatDate(s.end_date) }} · {{ daysLeft(s) }}</span>
+                  </div>
+                  <div class="extend-controls">
+                    <label for="days-{{s.id}}">Dias a agregar</label>
+                    <input id="days-{{s.id}}" type="number" min="1" max="365" [(ngModel)]="extendDays" class="days-input" />
+                    <button class="btn sm" (click)="saveExtend(s)">Extender</button>
+                    <button class="btn ghost sm" (click)="closeExtend()">Cancelar</button>
                   </div>
                 </div>
               </td>

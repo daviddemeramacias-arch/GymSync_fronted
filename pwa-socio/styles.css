@@ -1422,30 +1422,75 @@ input:focus {
 }
 .order-token p { margin: 0; color: var(--muted); font-size: 11.5px; line-height: 1.5; }
 
-.product {
-  display: flex;
-  align-items: center;
+.product-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  padding: 13px 0;
-  border-bottom: 1px solid var(--line);
 }
-.product:first-of-type { padding-top: 2px; }
-.product:last-child { border-bottom: none; padding-bottom: 0; }
-.product .product-ico {
+.product-card {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+.product-photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  overflow: hidden;
+  background: linear-gradient(180deg, #eef3f0 0%, #e4ebe7 100%);
+}
+.product-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.product-photo .product-photo-fallback {
+  width: 100%;
+  height: 100%;
   display: grid;
   place-items: center;
-  flex: 0 0 auto;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  background: rgba(76, 94, 81, .09);
   color: var(--moss);
-  font-size: 20px;
+  font-size: 34px;
+  opacity: .45;
 }
-.product .name { flex: 1; min-width: 0; }
-.product strong { display: block; overflow: hidden; color: var(--moss); font-size: 13px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-.product small { color: var(--muted); font-size: 10.5px; }
-.product .price { color: var(--moss); font-family: var(--font-display); font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+.product-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 10px 12px;
+}
+.product-body strong {
+  display: block;
+  overflow: hidden;
+  color: var(--moss);
+  font-size: 13px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.product-body small { color: var(--muted); font-size: 10.5px; }
+.product-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 6px;
+}
+.product-foot .price {
+  color: var(--moss);
+  font-family: var(--font-display);
+  font-size: 13.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.product-foot .btn { padding: 8px 10px; font-size: 11px; }
+@media (max-width: 380px) {
+  .product-grid { grid-template-columns: 1fr; }
+}
 
 /* ------------------------------------------------------------
    Perfil

@@ -14,6 +14,7 @@ import { AuthService } from '../../core/auth.service';
 })
 export class Rutinas implements OnInit {
   routines: any[] = [];
+  socios: any[] = [];
   msg = '';
   isError = false;
   loading = false;
@@ -32,6 +33,18 @@ export class Rutinas implements OnInit {
 
   ngOnInit() {
     this.load();
+    this.loadSocios();
+  }
+
+  async loadSocios() {
+    try {
+      const data = await firstValueFrom(this.api.socios());
+      this.socios = data.socios || [];
+    } catch {
+      this.socios = [];
+    } finally {
+      this.cdr.detectChanges();
+    }
   }
 
   private setMsg(msg: string, isError = false) {

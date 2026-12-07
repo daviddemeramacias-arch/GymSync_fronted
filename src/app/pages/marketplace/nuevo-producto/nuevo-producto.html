@@ -1,0 +1,61 @@
+<div class="page">
+  <div class="card form-card">
+    <div class="head">
+      <div>
+        <h2>Nuevo producto</h2>
+        <p class="muted">Agrega productos al catálogo del gimnasio.</p>
+      </div>
+    </div>
+
+    <p class="banner" [class.error]="isError" [class.ok]="!isError" *ngIf="msg">{{ msg }}</p>
+
+    <div class="form-layout">
+      <div class="photo-col">
+        <label>Foto del producto</label>
+        <div class="photo-box" [class.has-image]="!!imagePreview">
+          <img *ngIf="imagePreview" [src]="imagePreview" alt="Vista previa del producto" />
+          <div class="photo-empty" *ngIf="!imagePreview">
+            <span class="photo-empty-icon">+</span>
+            <strong>Sin foto</strong>
+            <small>Formato 4:5 (1080 x 1350 px)</small>
+          </div>
+        </div>
+        <p class="photo-hint">Cualquier imagen se ajusta automáticamente a 4:5 (1080 x 1350 px).</p>
+        <div class="photo-actions">
+          <label class="btn ghost sm file-btn" for="mphoto">Subir foto</label>
+          <input id="mphoto" type="file" accept="image/*" class="file-input" (change)="onImageSelected($event)" />
+          <button class="btn danger sm" type="button" *ngIf="imagePreview" (click)="removeImage()">Quitar</button>
+        </div>
+        <small class="photo-name" *ngIf="imageName">{{ imageName }}</small>
+      </div>
+
+      <div class="fields-col">
+        <label for="mname">Nombre</label>
+        <input id="mname" [(ngModel)]="prod.name" placeholder="Whey protein 2lb" />
+
+        <label for="mcat">Categoría</label>
+        <select id="mcat" [(ngModel)]="prod.category">
+          <option *ngFor="let c of categories" [value]="c">{{ categoryLabel(c) }}</option>
+        </select>
+
+        <div class="form-row">
+          <div>
+            <label for="mprice">Precio (USD)</label>
+            <input id="mprice" [(ngModel)]="prod.price" type="number" min="0" step="0.5" />
+          </div>
+          <div>
+            <label for="mstock">Stock</label>
+            <input id="mstock" [(ngModel)]="prod.stock" type="number" min="0" />
+          </div>
+        </div>
+
+        <label for="mgym">Gym ID</label>
+        <input id="mgym" [(ngModel)]="prod.gym_id" class="mono" />
+
+        <div class="actions">
+          <button class="btn" (click)="create()">Crear producto</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

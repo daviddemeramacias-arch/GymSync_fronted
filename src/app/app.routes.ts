@@ -6,7 +6,9 @@ import { NuevoPlan } from './pages/planes/nuevo-plan';
 import { TodosSocios } from './pages/socios/todos-socios/todos-socios';
 import { Acceso } from './pages/acceso/acceso';
 import { Pagos } from './pages/pagos/pagos';
-import { Marketplace } from './pages/marketplace/marketplace';
+import { NuevoProducto } from './pages/marketplace/nuevo-producto/nuevo-producto';
+import { RegistrarPedido } from './pages/marketplace/registrar-pedido/registrar-pedido';
+import { Catalogo } from './pages/marketplace/catalogo/catalogo';
 import { Rutinas } from './pages/rutinas/rutinas';
 import { Notificaciones } from './pages/notificaciones/notificaciones';
 import { authGuard } from './core/auth.guard';
@@ -19,7 +21,10 @@ export const routes: Routes = [
   { path: 'socios', component: Socios, canActivate: [authGuard] },
   { path: 'acceso', component: Acceso, canActivate: [authGuard] },
   { path: 'pagos', component: Pagos, canActivate: [authGuard] },
-  { path: 'marketplace', component: Marketplace, canActivate: [authGuard] },
+  { path: 'marketplace/nuevo-producto', component: NuevoProducto, canActivate: [authGuard] },
+  { path: 'marketplace/registrar-pedido', component: RegistrarPedido, canActivate: [authGuard] },
+  { path: 'marketplace/catalogo', component: Catalogo, canActivate: [authGuard] },
+  { path: 'marketplace', redirectTo: 'marketplace/nuevo-producto', pathMatch: 'full' },
   { path: 'rutinas', component: Rutinas, canActivate: [authGuard] },
   { path: 'notificaciones', component: Notificaciones, canActivate: [authGuard] },
   { path: '**', redirectTo: '' },

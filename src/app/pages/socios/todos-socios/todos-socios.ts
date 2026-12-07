@@ -23,6 +23,10 @@ export class TodosSocios implements OnInit {
   editingId = '';
   edit: any = { first_name: '', last_name: '', phone: '', email: '', plan_id: '' };
 
+  /** Extender vencimiento de membresia. */
+  extendingId = '';
+  extendDays = 15;
+
   constructor(private api: ApiService, private auth: AuthService, private cdr: ChangeDetectorRef) {}
 
   async ngOnInit() {
@@ -46,12 +50,12 @@ export class TodosSocios implements OnInit {
     }
   }
 
-  async loadSocios() {
+  async loadSocios(showMsg = true) {
     this.loading = true;
     try {
       const data = await firstValueFrom(this.api.socios());
       this.socios = data.socios || [];
-      this.setMsg(`${this.socios.length} socios cargados`);
+      if (showMsg) this.setMsg(`${this.socios.length} socios cargados`);
     } catch (e: any) {
       this.setMsg(errorMessage(e), true);
     } finally {
@@ -75,6 +79,51 @@ export class TodosSocios implements OnInit {
     this.editingId = '';
   }
 
+  openExtend(s: any) {
+    this.extendingId = s.id;
+    this.extendDays = 15;
+  }
+
+  closeExtend() {
+    this.extendingId = '';
+  }
+
+  async saveExtend(s: any) {
+    if (!s.membership_id) {
+      this.setMsg('Este socio no tiene una membresia activa para extender.', true);
+      return;
+    }
+    const days = Number(this.extendDays);
+    if (!Number.isFinite(days) || days < 1) {
+      this.setMsg('Ingresa un numero de dias valido (1 o mas).', true);
+      return;
+    }
+    try {
+      const data = await firstValueFrom(this.api.extendMembership(s.membership_id, days));
+      this.setMsg(data.message || `Membresia extendida ${days} dias`);
+      this.closeExtend();
+      await this.loadSocios(false);
+    } catch (e: any) {
+      this.setMsg(errorMessage(e), true);
+    } finally {
+      this.cdr.detectChanges();
+    }
+  }
+
+  daysLeft(s: any): string {
+    if (!s.end_date) return 'Sin membresia';
+    const end = new Date(s.end_date);
+    if (isNaN(end.getTime())) return '-';
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const endDay = new Date(end);
+    endDay.setHours(0, 0, 0, 0);
+    const diff = Math.round((endDay.getTime() - today.getTime()) / 86400000);
+    if (diff < 0) return `Vencida hace ${Math.abs(diff)} dia(s)`;
+    if (diff === 0) return 'Vence hoy';
+    return `${diff} dia(s) restante(s)`;
+  }
+
   async saveEdit(s: any) {
     try {
       await firstValueFrom(this.api.updateUser(s.id, {
@@ -88,7 +137,7 @@ export class TodosSocios implements OnInit {
       }
       this.setMsg('Socio actualizado correctamente');
       this.closeEdit();
-      await this.loadSocios();
+      await this.loadSocios(false);
     } catch (e: any) {
       this.setMsg(errorMessage(e), true);
     } finally {
@@ -101,7 +150,7 @@ export class TodosSocios implements OnInit {
     try {
       await firstValueFrom(this.api.deactivateUser(s.id));
       this.setMsg('Socio dado de baja');
-      await this.loadSocios();
+      await this.loadSocios(false);
     } catch (e: any) {
       this.setMsg(errorMessage(e), true);
     } finally {
@@ -116,7 +165,7 @@ export class TodosSocios implements OnInit {
       await firstValueFrom(this.api.deleteUser(s.id));
       this.setMsg(`Socio eliminado: ${name}`);
       if (this.editingId === s.id) this.closeEdit();
-      await this.loadSocios();
+      await this.loadSocios(false);
     } catch (e: any) {
       this.setMsg(errorMessage(e), true);
     } finally {
@@ -128,7 +177,7 @@ export class TodosSocios implements OnInit {
     try {
       const data = await firstValueFrom(this.api.generatePin(s.id));
       this.setMsg(`Nuevo PIN para ${s.first_name} ${s.last_name}: ${data.pin} (entregalo por WhatsApp)`);
-      await this.loadSocios();
+      await this.loadSocios(false);
     } catch (e: any) {
       this.setMsg(errorMessage(e), true);
     } finally {

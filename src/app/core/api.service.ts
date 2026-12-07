@@ -56,6 +56,9 @@ export class ApiService {
   updateMembershipPlan(id: string, plan_id: string) {
     return this.http.patch<any>(`${this.base}/members/memberships/${id}/plan`, { plan_id });
   }
+  extendMembership(id: string, days: number) {
+    return this.http.patch<any>(`${this.base}/members/memberships/${id}/extend`, { days });
+  }
   generatePin(user_id: string) {
     return this.http.post<any>(`${this.base}/auth/generate-pin`, { user_id });
   }
@@ -81,6 +84,12 @@ export class ApiService {
   }
   createProduct(prod: any) {
     return this.http.post<any>(`${this.base}/marketplace/products`, prod);
+  }
+  updateProduct(id: string, prod: any) {
+    return this.http.patch<any>(`${this.base}/marketplace/products/${id}`, prod);
+  }
+  deleteProduct(id: string) {
+    return this.http.delete<any>(`${this.base}/marketplace/products/${id}`);
   }
   createOrder(order: any) {
     return this.http.post<any>(`${this.base}/marketplace/orders`, order);

@@ -1,4 +1,4 @@
-const CACHE = 'gymsync-pwa-v14';
+const CACHE = 'gymsync-pwa-v16';
 const ASSETS = [
   './',
   './index.html',

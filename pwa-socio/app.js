@@ -274,7 +274,7 @@
         api(`/members/memberships/user/${uid}`),
         api(`/members/plans?gym_id=${gym}`),
         api(`/routines/routines?gym_id=${gym}`),
-        api(`/routines/my?user_id=${uid}`).catch(() => ({ routine_ids: [] })),
+        api(`/routines/routines/my?user_id=${uid}`).catch(() => ({ routine_ids: [] })),
         api(`/marketplace/products?gym_id=${gym}`),
         api('/access/aforo').catch(() => ({ aforo: null })),
       ]);
@@ -285,7 +285,8 @@
 
       const ids = assignments.routine_ids || [];
       const allRoutines = routines.routines || [];
-      const mine = ids.length ? allRoutines.filter((r) => ids.includes(r.id)) : [];
+      const assignedRoutines = assignments.routines || [];
+      const mine = assignedRoutines.length ? assignedRoutines : (ids.length ? allRoutines.filter((r) => ids.includes(r.id)) : []);
 
       state.data = {
         membership,
@@ -1029,16 +1030,22 @@
       </div>` : ''}
 
       <div class="card">
-        ${products.length ? products.map((p) => `
-          <div class="product">
-            <span class="product-ico"><span data-icon="bag-handle-outline"></span></span>
-            <div class="name">
+        ${products.length ? `<div class="product-grid">${products.map((p) => `
+          <div class="product-card">
+            <div class="product-photo">
+              ${p.image_url
+                ? `<img src="${esc(p.image_url)}" alt="${esc(p.name)}" loading="lazy" />`
+                : `<div class="product-photo-fallback"><span data-icon="bag-handle-outline"></span></div>`}
+            </div>
+            <div class="product-body">
               <strong>${esc(p.name)}</strong>
               <small>${p.stock > 0 ? `${esc(p.stock)} disponibles` : 'Sin stock'}</small>
+              <div class="product-foot">
+                <span class="price">${money(p.price)}</span>
+                <button class="btn sm" data-buy="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>Comprar</button>
+              </div>
             </div>
-            <span class="price">${money(p.price)}</span>
-            <button class="btn sm" data-buy="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>Comprar</button>
-          </div>`).join('') : `
+          </div>`).join('')}</div>` : `
           <div class="empty">
             <strong>Tienda en preparación</strong>
             Muy pronto habrá suplementos y accesorios.

@@ -82,3 +82,50 @@
   .head { align-items: flex-start; flex-direction: column; }
   .row-actions { flex-direction: column; }
 }
+
+.vence-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 140px;
+
+  .link {
+    margin-top: 4px;
+    align-self: flex-start;
+  }
+}
+
+.link:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+  text-decoration: none;
+}
+
+.extend-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 14px 20px;
+}
+
+.extend-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 220px;
+
+  strong { color: var(--moss); font-size: 13px; }
+}
+
+.extend-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+
+  label { margin: 0; }
+}
+
+.days-input {
+  width: 96px;
+}
