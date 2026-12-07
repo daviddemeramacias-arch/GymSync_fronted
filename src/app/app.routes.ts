@@ -6,6 +6,7 @@ import { NuevoPlan } from './pages/planes/nuevo-plan';
 import { TodosSocios } from './pages/socios/todos-socios/todos-socios';
 import { Acceso } from './pages/acceso/acceso';
 import { Pagos } from './pages/pagos/pagos';
+import { CuentasBancarias } from './pages/pagos/cuentas/cuentas';
 import { NuevoProducto } from './pages/marketplace/nuevo-producto/nuevo-producto';
 import { RegistrarPedido } from './pages/marketplace/registrar-pedido/registrar-pedido';
 import { Catalogo } from './pages/marketplace/catalogo/catalogo';
@@ -20,6 +21,7 @@ export const routes: Routes = [
   { path: 'socios/todos', component: TodosSocios, canActivate: [authGuard] },
   { path: 'socios', component: Socios, canActivate: [authGuard] },
   { path: 'acceso', component: Acceso, canActivate: [authGuard] },
+  { path: 'pagos/cuentas', component: CuentasBancarias, canActivate: [authGuard] },
   { path: 'pagos', component: Pagos, canActivate: [authGuard] },
   { path: 'marketplace/nuevo-producto', component: NuevoProducto, canActivate: [authGuard] },
   { path: 'marketplace/registrar-pedido', component: RegistrarPedido, canActivate: [authGuard] },

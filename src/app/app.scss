@@ -183,6 +183,58 @@
   &.active::after { background: rgba(255, 255, 255, .9); }
 }
 
+.nav .nav-group {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  padding: 11px 12px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: rgba(255, 255, 255, .72);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background .16s ease, color .16s ease, transform .16s ease;
+
+  .gs-icon {
+    width: 18px;
+    height: 18px;
+    opacity: .82;
+    transition: opacity .16s ease, transform .16s ease;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, .07);
+    color: #fff;
+    transform: translateX(2px);
+    .gs-icon { opacity: 1; }
+  }
+
+  &.open, &.active-group {
+    color: #fff;
+    background: rgba(255, 255, 255, .06);
+    .gs-icon { opacity: 1; }
+  }
+}
+
+.nav .nav-caret {
+  margin-left: auto;
+  font-size: 12px;
+  opacity: .7;
+  line-height: 1;
+}
+
+.nav .nav-children {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 2px 0 4px;
+}
+
 .side-foot {
   display: flex;
   flex-direction: column;

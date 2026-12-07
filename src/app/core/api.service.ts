@@ -75,6 +75,20 @@ export class ApiService {
   rejectPayment(id: string, reason: string) {
     return this.http.patch<any>(`${this.base}/finance/payments/${id}/reject`, { reason });
   }
+  bankAccounts(gymId?: string) {
+    return this.http.get<any>(`${this.base}/finance/bank-accounts/admin`, {
+      params: this.params({ gym_id: gymId }),
+    });
+  }
+  createBankAccount(account: any) {
+    return this.http.post<any>(`${this.base}/finance/bank-accounts`, account);
+  }
+  updateBankAccount(id: string, account: any) {
+    return this.http.patch<any>(`${this.base}/finance/bank-accounts/${id}`, account);
+  }
+  deleteBankAccount(id: string) {
+    return this.http.delete<any>(`${this.base}/finance/bank-accounts/${id}`);
+  }
 
   // ── M4: Marketplace ─────────────────────────────────────────────
   products(gymId?: string) {

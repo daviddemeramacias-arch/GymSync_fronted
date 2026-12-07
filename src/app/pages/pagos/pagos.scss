@@ -4,9 +4,40 @@
   justify-content: space-between;
   gap: 12px;
   margin-bottom: 12px;
-
   h2 { margin: 0 0 3px; }
   p { margin: 0; font-size: 12.5px; }
 }
+.row-actions { display: flex; gap: 6px; flex-wrap:wrap; }
+.who { display:flex; flex-direction:column; gap:2px; }
+.who small { font-size:11px; }
 
-.row-actions { display: flex; gap: 6px; }
+/* Modal comprobante */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(20,28,25,.45);
+  display:flex; align-items:center; justify-content:center; padding:24px; z-index:1000;
+}
+.modal-card {
+  width: min(980px, 100%); max-height: calc(100vh - 48px); overflow:auto;
+  background:#fff; border-radius:20px; border:1px solid #dce6e2;
+  box-shadow:0 24px 70px rgba(0,0,0,.22); padding:22px;
+}
+.modal-head { display:flex; align-items:flex-start; justify-content:space-between; gap:12px; margin-bottom:14px; }
+.modal-head h2 { margin:0; }
+.modal-head .muted { margin:4px 0 0; font-size:12.5px; color:#6b7c75; }
+.receipt-layout { display:grid; grid-template-columns: 320px minmax(0,1fr); gap:24px; align-items:start; }
+.receipt-preview {
+  width:100%; aspect-ratio: 4 / 5; border-radius:16px; border:1px dashed #cfdad5;
+  background: linear-gradient(180deg,#f3f7f5 0%,#e9efec 100%);
+  overflow:hidden; display:grid; place-items:center;
+}
+.receipt-preview.has-image { border-style:solid; border-color:#d7e2dd; background:#eef2f0; }
+.receipt-preview img { width:100%; height:100%; object-fit:contain; display:block; background:#f6f8f7; }
+.receipt-empty { text-align:center; color:#6f7f78; padding:16px; }
+.receipt-empty strong { display:block; color:#3f4f49; }
+.receipt-empty small { display:block; margin-top:4px; font-size:11px; }
+.meta-row { display:flex; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid #edf1ef; font-size:13px; }
+.meta-row span { color:#6b7c75; }
+.meta-row strong { color:#2f3d38; text-align:right; }
+.modal-actions { display:flex; gap:10px; margin-top:18px; flex-wrap:wrap; }
+@media (max-width: 860px) { .receipt-layout { grid-template-columns: 1fr; } .receipt-preview { max-width: 360px; } }
+@media (max-width: 720px) { .modal-backdrop { padding:12px; } .modal-card { padding:16px; } .head { flex-direction:column; } }

@@ -44,6 +44,13 @@
     lastOrder: null,
     installPrompt: null,
     lastScreen: null,
+    bankAccounts: [],
+    myPayments: [],
+    plans: [],
+    payModal: false,
+    payForm: { concept: 'MEMBERSHIP', plan_id: '', amount: '', bank_account_id: '', notes: '', receipt_url: '', receiptName: '' },
+    cart: {},
+    shopModal: null, // { items: [{product, qty}], receipt_url, receiptName, bank_account_id, notes, step: 'checkout'|'done', tokens: [] }
   };
 
   const viewEl = document.getElementById('view');
@@ -270,13 +277,15 @@
     try {
       const uid = encodeURIComponent(state.user.id);
       const gym = encodeURIComponent(state.user.gym_id || '');
-      const [memberships, plans, routines, assignments, products, aforo] = await Promise.all([
+      const [memberships, plans, routines, assignments, products, aforo, bankAccounts, myPayments] = await Promise.all([
         api(`/members/memberships/user/${uid}`),
         api(`/members/plans?gym_id=${gym}`),
         api(`/routines/routines?gym_id=${gym}`),
         api(`/routines/routines/my?user_id=${uid}`).catch(() => ({ routine_ids: [] })),
         api(`/marketplace/products?gym_id=${gym}`),
         api('/access/aforo').catch(() => ({ aforo: null })),
+        api(`/finance/bank-accounts?gym_id=${gym}`).catch(() => ({ bank_accounts: [] })),
+        api(`/finance/payments/my?user_id=${uid}&gym_id=${gym}`).catch(() => ({ payments: [] })),
       ]);
 
       const list = memberships.memberships || [];
@@ -288,6 +297,9 @@
       const assignedRoutines = assignments.routines || [];
       const mine = assignedRoutines.length ? assignedRoutines : (ids.length ? allRoutines.filter((r) => ids.includes(r.id)) : []);
 
+      state.plans = plans.plans || [];
+      state.bankAccounts = bankAccounts.bank_accounts || [];
+      state.myPayments = myPayments.payments || [];
       state.data = {
         membership,
         plan,
@@ -869,7 +881,9 @@
     viewEl.innerHTML = `
       <div class="home-hero">
         <div class="home-top">
-          <div class="avatar">${esc(initials(state.user))}</div>
+          <button class="avatar avatar-btn" id="profile-avatar-btn" type="button" aria-label="Ver perfil">
+            ${esc(initials(state.user))}
+          </button>
           <div class="hello">
             <small>${esc(today)}</small>
             <strong>Hola, ${esc(firstName)}</strong>
@@ -955,6 +969,7 @@
       render();
       toast('Datos actualizados');
     });
+    viewEl.querySelector('#profile-avatar-btn')?.addEventListener('click', () => go('profile'));
     viewEl.querySelectorAll('[data-goto]').forEach((el) =>
       el.addEventListener('click', () => go(el.dataset.goto))
     );
@@ -1009,17 +1024,130 @@
     hydrateIcons(viewEl);
   }
 
-  // —— Tienda ————————————————————————————————————————————————
+  // -- Tienda ------------------------------------------------
+  function cartCount() {
+    return Object.values(state.cart).reduce((a, b) => a + (Number(b) || 0), 0);
+  }
+  function cartDistinct() {
+    return Object.entries(state.cart).filter(([, q]) => Number(q) > 0).length;
+  }
+  function cartItems() {
+    const products = state.data.products || [];
+    return Object.entries(state.cart)
+      .map(([id, qty]) => ({ product: products.find((p) => p.id === id), qty: Number(qty) || 0 }))
+      .filter((x) => x.product && x.qty > 0);
+  }
+  function setCartQty(productId, qty) {
+    const p = (state.data.products || []).find((x) => x.id === productId);
+    const max = Math.max(0, Number(p?.stock || 0));
+    const next = Math.max(0, Math.min(max, Math.floor(Number(qty) || 0)));
+    if (next <= 0) delete state.cart[productId];
+    else state.cart[productId] = next;
+  }
+
+  function openShopCheckout(items) {
+    const valid = (items || []).filter((x) => x.product && x.qty > 0);
+    if (!valid.length) return toast('Selecciona al menos un producto');
+    state.shopModal = {
+      items: valid.map((x) => ({ product: x.product, qty: x.qty })),
+      receipt_url: '',
+      receiptName: '',
+      bank_account_id: state.bankAccounts[0]?.id || '',
+      notes: '',
+      step: 'checkout',
+      tokens: [],
+      submitting: false,
+    };
+    render();
+  }
+
+  function closeShopModal() {
+    state.shopModal = null;
+    render();
+  }
+
+  async function submitShopCheckout() {
+    const m = state.shopModal;
+    if (!m || m.submitting) return;
+    if (!m.bank_account_id) return toast('Selecciona una cuenta bancaria');
+    if (!m.receipt_url) return toast('Sube la foto del comprobante');
+    if (isDemo()) {
+      m.tokens = m.items.map(() => String(Math.floor(1000 + Math.random() * 9000)));
+      m.step = 'done';
+      state.lastOrder = m.tokens.join(', ');
+      m.items.forEach((it) => { delete state.cart[it.product.id]; });
+      render();
+      toast('Pedido demo generado');
+      return;
+    }
+    m.submitting = true;
+    render();
+    try {
+      const tokens = [];
+      let total = 0;
+      const names = [];
+      for (const it of m.items) {
+        const data = await api('/marketplace/orders', {
+          method: 'POST',
+          body: { gym_id: state.user.gym_id, user_id: state.user.id, product_id: it.product.id, quantity: it.qty },
+        });
+        const token = data.order?.token || data.order?.pickup_token || '';
+        if (token) tokens.push(token);
+        total += Number(it.product.price || 0) * it.qty;
+        names.push(`${it.product.name} x${it.qty}`);
+      }
+      try {
+        await api('/finance/payments', {
+          method: 'POST',
+          body: {
+            user_id: state.user.id,
+            gym_id: state.user.gym_id,
+            amount: total,
+            method: 'TRANSFER',
+            bank_account_id: m.bank_account_id,
+            receipt_url: m.receipt_url,
+            notes: `Compra tienda: ${names.join(', ')}. PIN: ${tokens.join(', ')}`.slice(0, 240),
+          },
+        });
+      } catch (e) {
+        console.warn('pago tienda no registrado', e);
+        toast('Pedido creado, pero no se pudo registrar el comprobante');
+      }
+
+      m.tokens = tokens;
+      m.step = 'done';
+      state.lastOrder = tokens.join(', ');
+      m.items.forEach((it) => { delete state.cart[it.product.id]; });
+      await refresh();
+      render();
+      toast('Compra registrada');
+    } catch (e) {
+      m.submitting = false;
+      render();
+      toast(e.message || 'No se pudo completar la compra');
+    }
+  }
+
   function renderShop() {
     const products = state.data.products || [];
+    const totalCount = cartCount();
+    const distinct = cartDistinct();
+    const m = state.shopModal;
 
     viewEl.innerHTML = `
-      <div class="section-head">
+      <div class="section-head shop-head">
         <div>
           <span class="eyebrow"><span data-icon="storefront-outline"></span>Marketplace</span>
           <h2>Tienda del gym</h2>
+          <div class="shop-subrow">
+            <span class="count">${products.length} productos</span>
+            ${distinct >= 2 ? `<button class="btn sm shop-buy-all" id="buy-cart-btn" type="button">COMPRAR</button>` : ''}
+          </div>
         </div>
-        <span class="count">${products.length} productos</span>
+        <button class="cart-icon-btn" id="open-cart-btn" type="button" aria-label="Carrito">
+          <span data-icon="cart-outline"></span>
+          ${totalCount > 0 ? `<span class="cart-badge">${totalCount}</span>` : ''}
+        </button>
       </div>
 
       ${state.lastOrder ? `
@@ -1030,7 +1158,9 @@
       </div>` : ''}
 
       <div class="card">
-        ${products.length ? `<div class="product-grid">${products.map((p) => `
+        ${products.length ? `<div class="product-grid">${products.map((p) => {
+          const qty = Number(state.cart[p.id] || 0);
+          return `
           <div class="product-card">
             <div class="product-photo">
               ${p.image_url
@@ -1040,62 +1170,175 @@
             <div class="product-body">
               <strong>${esc(p.name)}</strong>
               <small>${p.stock > 0 ? `${esc(p.stock)} disponibles` : 'Sin stock'}</small>
+              <div class="qty-row">
+                <button class="qty-btn" data-qty-dec="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>-</button>
+                <span class="qty-val">${qty}</span>
+                <button class="qty-btn" data-qty-inc="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>+</button>
+              </div>
               <div class="product-foot">
                 <span class="price">${money(p.price)}</span>
                 <button class="btn sm" data-buy="${esc(p.id)}" type="button" ${p.stock > 0 ? '' : 'disabled'}>Comprar</button>
               </div>
             </div>
-          </div>`).join('')}</div>` : `
+          </div>`; }).join('')}</div>` : `
           <div class="empty">
             <strong>Tienda en preparación</strong>
             Muy pronto habrá suplementos y accesorios.
           </div>`}
       </div>
 
-      <div class="card">
-        <h2>Cómo retirar tu pedido</h2>
-        <div class="list-item">
-          <div class="bullet coral"><span data-icon="cart-outline"></span></div>
-          <div class="body">
-            <strong>Compra desde la app</strong>
-            <p>Confirma el producto y se genera un código de retiro.</p>
-          </div>
-        </div>
-        <div class="list-item">
-          <div class="bullet wheat"><span data-icon="ticket-outline"></span></div>
-          <div class="body">
-            <strong>Recoge en mostrador</strong>
-            <p>Paga y retira en recepción con tu código.</p>
-          </div>
-        </div>
-      </div>
+      ${m ? renderShopModal(m) : ''}
     `;
 
     hydrateIcons(viewEl);
-    viewEl.querySelectorAll('[data-buy]').forEach((btn) =>
-      btn.addEventListener('click', () => buy(btn.dataset.buy))
-    );
+
+    viewEl.querySelectorAll('[data-qty-inc]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.qtyInc;
+        setCartQty(id, Number(state.cart[id] || 0) + 1);
+        renderShop();
+      });
+    });
+    viewEl.querySelectorAll('[data-qty-dec]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.qtyDec;
+        setCartQty(id, Number(state.cart[id] || 0) - 1);
+        renderShop();
+      });
+    });
+    viewEl.querySelectorAll('[data-buy]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.buy;
+        const qty = Number(state.cart[id] || 0) || 1;
+        const product = (state.data.products || []).find((p) => p.id === id);
+        if (!product) return;
+        openShopCheckout([{ product, qty }]);
+      });
+    });
+
+    document.getElementById('open-cart-btn')?.addEventListener('click', () => {
+      const items = cartItems();
+      if (!items.length) return toast('Tu carrito está vacío');
+      openShopCheckout(items);
+    });
+    document.getElementById('buy-cart-btn')?.addEventListener('click', () => {
+      const items = cartItems();
+      if (items.length < 2) return toast('Selecciona al menos 2 productos diferentes');
+      openShopCheckout(items);
+    });
+
+    bindShopModal();
   }
 
-  async function buy(productId) {
-    if (isDemo()) {
-      state.lastOrder = String(Math.floor(1000 + Math.random() * 9000));
-      render();
-      toast('Pedido demo generado');
-      return;
+  function renderShopModal(m) {
+    const banks = state.bankAccounts || [];
+    const total = m.items.reduce((sum, it) => sum + Number(it.product.price || 0) * it.qty, 0);
+    const names = m.items.map((it) => `${esc(it.product.name)} x${it.qty}`).join(', ');
+
+    if (m.step === 'done') {
+      return `
+      <div class="pay-modal-backdrop" id="shop-backdrop">
+        <div class="pay-modal" role="dialog" aria-modal="true">
+          <div class="pay-modal-head">
+            <div>
+              <h2>Compra registrada</h2>
+              <p class="muted" style="margin:4px 0 0;color:var(--muted);font-size:12px;">Tu comprobante fue enviado. Retira en mostrador con tu PIN.</p>
+            </div>
+            <button class="btn ghost sm" id="close-shop-modal" type="button">Cerrar</button>
+          </div>
+          <div class="token-block">
+            <span class="token-label">PIN / Código de retiro</span>
+            <div class="token-code">${esc(m.tokens.join(' - ') || '—')}</div>
+          </div>
+          <div class="list-item"><div class="body"><strong>Productos</strong><p>${names}</p></div></div>
+          <div class="list-item"><div class="body"><strong>Total</strong><p>${money(total)}</p></div></div>
+          <div class="modal-actions-row">
+            <button class="btn" id="close-shop-modal2" type="button">Listo</button>
+          </div>
+        </div>
+      </div>`;
     }
-    try {
-      const data = await api('/marketplace/orders', {
-        method: 'POST',
-        body: { gym_id: state.user.gym_id, user_id: state.user.id, product_id: productId, quantity: 1 },
-      });
-      state.lastOrder = data.order?.token || '';
-      await refresh();
-      render();
-      toast('Pedido registrado');
-    } catch (e) {
-      toast(e.message || 'No se pudo comprar');
-    }
+
+    return `
+      <div class="pay-modal-backdrop" id="shop-backdrop">
+        <div class="pay-modal" role="dialog" aria-modal="true" aria-label="Confirmar compra">
+          <div class="pay-modal-head">
+            <div>
+              <h2>Confirmar compra</h2>
+              <p class="muted" style="margin:4px 0 0;color:var(--muted);font-size:12px;">Revisa el pedido, selecciona la cuenta y sube el comprobante.</p>
+            </div>
+            <button class="btn ghost sm" id="close-shop-modal" type="button">Cerrar</button>
+          </div>
+
+          <div class="checkout-items">
+            ${m.items.map((it) => `
+              <div class="checkout-item">
+                <div class="body">
+                  <strong>${esc(it.product.name)}</strong>
+                  <p>Cantidad: ${it.qty} · ${money(it.product.price)} c/u</p>
+                </div>
+                <strong>${money(Number(it.product.price || 0) * it.qty)}</strong>
+              </div>`).join('')}
+            <div class="checkout-total"><span>Total</span><strong>${money(total)}</strong></div>
+          </div>
+
+          <label class="field-label" for="shop-bank">Cuenta bancaria</label>
+          <select id="shop-bank" class="input">
+            <option value="">Selecciona una cuenta</option>
+            ${banks.map((b) => `<option value="${esc(b.id)}" ${m.bank_account_id === b.id ? 'selected' : ''}>${esc(b.bank_name)} - ${esc(b.account_number)} (${esc(accountTypeLabel(b.account_type))})</option>`).join('')}
+          </select>
+          ${!banks.length ? `<p class="photo-hint" style="color:#b45309;">No hay cuentas bancarias disponibles. Pide al administrador que registre una.</p>` : ''}
+
+          <label class="field-label" for="shop-notes">Nota (opcional)</label>
+          <input id="shop-notes" class="input" type="text" placeholder="Referencia de transferencia" value="${esc(m.notes || '')}" />
+
+          <label class="field-label">Foto del comprobante</label>
+          <div class="receipt-box ${m.receipt_url ? 'has-image' : ''}">
+            ${m.receipt_url
+              ? `<img src="${m.receipt_url}" alt="Comprobante" />`
+              : `<div class="receipt-empty"><span data-icon="image-outline"></span><strong>Sin comprobante</strong><small>Formato 4:5 (1080 x 1350 px)</small></div>`}
+          </div>
+          <p class="photo-hint">Cualquier imagen se ajusta automáticamente a 4:5 (1080 x 1350 px).</p>
+          <div class="photo-actions">
+            <label class="btn ghost sm file-btn" for="shop-receipt">Subir foto</label>
+            <input id="shop-receipt" type="file" accept="image/*" class="file-input" />
+            ${m.receipt_url ? `<button class="btn danger sm" id="remove-shop-receipt" type="button">Quitar</button>` : ''}
+          </div>
+          ${m.receiptName ? `<small class="photo-name">${esc(m.receiptName)}</small>` : ''}
+
+          <div class="modal-actions-row">
+            <button class="btn ghost" id="cancel-shop" type="button">Cancelar</button>
+            <button class="btn" id="confirm-shop" type="button" ${m.submitting ? 'disabled' : ''}>${m.submitting ? 'Procesando...' : 'Confirmar compra'}</button>
+          </div>
+        </div>
+      </div>`;
+  }
+
+  function bindShopModal() {
+    const m = state.shopModal;
+    if (!m) return;
+    document.getElementById('close-shop-modal')?.addEventListener('click', closeShopModal);
+    document.getElementById('close-shop-modal2')?.addEventListener('click', closeShopModal);
+    document.getElementById('cancel-shop')?.addEventListener('click', closeShopModal);
+    document.getElementById('shop-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'shop-backdrop') closeShopModal();
+    });
+    if (m.step === 'done') return;
+
+    document.getElementById('shop-bank')?.addEventListener('change', (e) => { m.bank_account_id = e.target.value; });
+    document.getElementById('shop-notes')?.addEventListener('input', (e) => { m.notes = e.target.value; });
+    document.getElementById('shop-receipt')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { toast('Selecciona una imagen válida'); return; }
+      try {
+        m.receipt_url = await fitImageToPortrait(file, 1080, 1350);
+        m.receiptName = file.name;
+        render();
+      } catch { toast('No se pudo procesar la imagen'); }
+    });
+    document.getElementById('remove-shop-receipt')?.addEventListener('click', () => { m.receipt_url = ''; m.receiptName = ''; render(); });
+    document.getElementById('confirm-shop')?.addEventListener('click', submitShopCheckout);
   }
 
   // —— Perfil ————————————————————————————————————————————————
@@ -1230,6 +1473,278 @@
     );
   }
 
+  // -- Pagos ------------------------------------------------
+  function paymentStatusLabel(status) {
+    const map = { PENDING: 'En espera', IN_REVIEW: 'En espera', APPROVED: 'Aprobado', REJECTED: 'Rechazado' };
+    return map[status] || status || 'En espera';
+  }
+  function paymentStatusClass(status) {
+    if (status === 'APPROVED') return 'ok';
+    if (status === 'REJECTED') return 'bad';
+    return 'warn';
+  }
+  function accountTypeLabel(t) {
+    return t === 'CHECKING' ? 'Corriente' : 'Ahorros';
+  }
+
+  function openPayModal() {
+    state.payModal = true;
+    // prefill sensible defaults
+    const pf = state.payForm;
+    if (!pf.bank_account_id && state.bankAccounts[0]) pf.bank_account_id = state.bankAccounts[0].id;
+    if (pf.concept === 'MEMBERSHIP' && !pf.plan_id && state.plans[0]) {
+      pf.plan_id = state.plans[0].id;
+      pf.amount = String(state.plans[0].price ?? '');
+    }
+    render();
+  }
+  function closePayModal() {
+    state.payModal = false;
+    render();
+  }
+  function resetPayForm() {
+    state.payForm = { concept: 'MEMBERSHIP', plan_id: '', amount: '', bank_account_id: state.bankAccounts[0]?.id || '', notes: '', receipt_url: '', receiptName: '' };
+  }
+
+  function fitImageToPortrait(file, targetW, targetH) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('read'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('img'));
+        img.onload = () => {
+          const targetRatio = targetW / targetH;
+          const srcRatio = img.width / img.height;
+          let sx = 0, sy = 0, sw = img.width, sh = img.height;
+          if (srcRatio > targetRatio) {
+            sh = img.height; sw = Math.round(sh * targetRatio); sx = Math.round((img.width - sw) / 2);
+          } else {
+            sw = img.width; sh = Math.round(sw / targetRatio); sy = Math.round((img.height - sh) / 2);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = targetW; canvas.height = targetH;
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return reject(new Error('ctx'));
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, targetW, targetH);
+          ctx.drawImage(img, sx, sy, sw, sh, 0, 0, targetW, targetH);
+          resolve(canvas.toDataURL('image/jpeg', 0.86));
+        };
+        img.src = String(reader.result || '');
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function submitPayment() {
+    const pf = state.payForm;
+    const gym = state.user?.gym_id;
+    const uid = state.user?.id;
+    if (!gym || !uid) return toast('Sesión inválida');
+    if (!pf.amount || Number(pf.amount) <= 0) return toast('Ingresa un monto válido');
+    if (!pf.receipt_url) return toast('Sube la foto del comprobante');
+    if (!pf.bank_account_id) return toast('Selecciona una cuenta bancaria');
+    try {
+      await api('/finance/payments', {
+        method: 'POST',
+        body: {
+          user_id: uid,
+          gym_id: gym,
+          plan_id: pf.concept === 'MEMBERSHIP' ? (pf.plan_id || null) : null,
+          amount: Number(pf.amount),
+          method: 'TRANSFER',
+          bank_account_id: pf.bank_account_id,
+          receipt_url: pf.receipt_url,
+          notes: pf.concept === 'DAILY' ? ('Acceso diario. ' + (pf.notes || '')).trim() : (pf.notes || null),
+        },
+      });
+      toast('Comprobante enviado');
+      resetPayForm();
+      state.payModal = false;
+      await refresh();
+      render();
+    } catch (e) {
+      toast(e.message || 'No se pudo enviar el pago');
+    }
+  }
+
+  function renderPayments() {
+    const banks = state.bankAccounts || [];
+    const payments = state.myPayments || [];
+    const plans = state.plans || [];
+    const pf = state.payForm;
+
+    viewEl.innerHTML = `
+      <div class="section-head">
+        <div>
+          <span class="eyebrow"><span data-icon="card-outline"></span>Pagos</span>
+          <h2>Membresías y acceso diario</h2>
+        </div>
+        <span class="count">${payments.length} registro${payments.length === 1 ? '' : 's'}</span>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2>Cuentas bancarias</h2>
+            <p class="muted" style="margin:4px 0 0;color:var(--muted);font-size:12px;">Realiza la transferencia y sube tu comprobante.</p>
+          </div>
+        </div>
+        ${banks.length ? banks.map((b) => `
+          <div class="list-item bank-item">
+            <div class="bullet moss"><span data-icon="business-outline"></span></div>
+            <div class="body">
+              <strong>${esc(b.bank_name)}</strong>
+              <p>${esc(accountTypeLabel(b.account_type))} · Nro. ${esc(b.account_number)}</p>
+              <p>Titular: ${esc(b.account_holder)}${b.id_number ? ' · CI/RUC: ' + esc(b.id_number) : ''}</p>
+            </div>
+          </div>`).join('') : `
+          <div class="empty">
+            <strong>Sin cuentas registradas</strong>
+            El gimnasio aún no ha publicado cuentas bancarias.
+          </div>`}
+        <div style="margin-top:14px;">
+          <button class="btn" id="open-pay-modal" type="button"><span data-icon="cloud-upload-outline"></span> Subir foto</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Mis pagos</h2>
+        ${payments.length ? payments.map((p) => `
+          <div class="list-item payment-item">
+            <div class="bullet ${p.status === 'APPROVED' ? 'green' : p.status === 'REJECTED' ? 'coral' : 'gold'}">
+              <span data-icon="${p.status === 'APPROVED' ? 'checkmark-circle-outline' : p.status === 'REJECTED' ? 'close-circle-outline' : 'time-outline'}"></span>
+            </div>
+            <div class="body">
+              <strong>${esc(p.plan_name || (String(p.notes || '').toLowerCase().includes('acceso diario') ? 'Acceso diario' : 'Pago'))}</strong>
+              <p>${money(p.amount)} · ${esc(p.bank_name || 'Transferencia')} · ${fmtDate(p.created_at)}</p>
+            </div>
+            <span class="badge ${paymentStatusClass(p.status)}">${esc(paymentStatusLabel(p.status))}</span>
+          </div>`).join('') : `
+          <div class="empty">
+            <strong>Aún no tienes pagos</strong>
+            Cuando envíes un comprobante, verás aquí su estado.
+          </div>`}
+      </div>
+
+      ${state.payModal ? `
+      <div class="pay-modal-backdrop" id="pay-backdrop">
+        <div class="pay-modal" role="dialog" aria-modal="true" aria-label="Subir comprobante">
+          <div class="pay-modal-head">
+            <div>
+              <h2>Subir comprobante</h2>
+              <p class="muted" style="margin:4px 0 0;color:var(--muted);font-size:12px;">Envía tu comprobante para validar el pago.</p>
+            </div>
+            <button class="btn ghost sm" id="close-pay-modal" type="button">Cerrar</button>
+          </div>
+
+          <label class="field-label" for="pay-concept">Concepto</label>
+          <select id="pay-concept" class="input">
+            <option value="MEMBERSHIP" ${pf.concept === 'MEMBERSHIP' ? 'selected' : ''}>Membresía</option>
+            <option value="DAILY" ${pf.concept === 'DAILY' ? 'selected' : ''}>Acceso diario</option>
+          </select>
+
+          ${pf.concept === 'MEMBERSHIP' ? `
+          <label class="field-label" for="pay-plan">Plan</label>
+          <select id="pay-plan" class="input">
+            <option value="">Selecciona un plan</option>
+            ${plans.map((pl) => `<option value="${esc(pl.id)}" ${pf.plan_id === pl.id ? 'selected' : ''}>${esc(pl.name)} - ${money(pl.price)}</option>`).join('')}
+          </select>` : ''}
+
+          <label class="field-label" for="pay-amount">Monto (USD)</label>
+          <input id="pay-amount" class="input" type="number" min="0" step="0.01" placeholder="0.00" value="${esc(pf.amount)}" />
+
+          <label class="field-label" for="pay-bank">Cuenta bancaria</label>
+          <select id="pay-bank" class="input">
+            <option value="">Selecciona una cuenta</option>
+            ${banks.map((b) => `<option value="${esc(b.id)}" ${pf.bank_account_id === b.id ? 'selected' : ''}>${esc(b.bank_name)} - ${esc(b.account_number)}</option>`).join('')}
+          </select>
+
+          <label class="field-label" for="pay-notes">Referencia / nota (opcional)</label>
+          <input id="pay-notes" class="input" type="text" placeholder="Ej. transferencia #1234" value="${esc(pf.notes)}" />
+
+          <label class="field-label">Foto del comprobante</label>
+          <div class="receipt-box ${pf.receipt_url ? 'has-image' : ''}">
+            ${pf.receipt_url
+              ? `<img src="${pf.receipt_url}" alt="Comprobante" />`
+              : `<div class="receipt-empty"><span data-icon="image-outline"></span><strong>Sin comprobante</strong><small>Formato 4:5 (1080 x 1350 px)</small></div>`}
+          </div>
+          <p class="photo-hint">Cualquier imagen se ajusta automáticamente a 4:5 (1080 x 1350 px).</p>
+          <div class="photo-actions">
+            <label class="btn ghost sm file-btn" for="pay-receipt">Subir foto</label>
+            <input id="pay-receipt" type="file" accept="image/*" class="file-input" />
+            ${pf.receipt_url ? `<button class="btn danger sm" id="remove-receipt" type="button">Quitar</button>` : ''}
+          </div>
+          ${pf.receiptName ? `<small class="photo-name">${esc(pf.receiptName)}</small>` : ''}
+
+          <div class="modal-actions-row">
+            <button class="btn ghost" id="cancel-pay" type="button">Cancelar</button>
+            <button class="btn" id="submit-pay" type="button">Enviar comprobante</button>
+          </div>
+        </div>
+      </div>` : ''}
+    `;
+
+    hydrateIcons(viewEl);
+
+    document.getElementById('open-pay-modal')?.addEventListener('click', openPayModal);
+    document.getElementById('close-pay-modal')?.addEventListener('click', closePayModal);
+    document.getElementById('cancel-pay')?.addEventListener('click', closePayModal);
+    document.getElementById('pay-backdrop')?.addEventListener('click', (e) => {
+      if (e.target.id === 'pay-backdrop') closePayModal();
+    });
+
+    const conceptEl = document.getElementById('pay-concept');
+    conceptEl?.addEventListener('change', (e) => {
+      pf.concept = e.target.value;
+      if (pf.concept === 'MEMBERSHIP' && !pf.plan_id && plans[0]) {
+        pf.plan_id = plans[0].id;
+        pf.amount = String(plans[0].price ?? '');
+      }
+      if (pf.concept === 'DAILY') {
+        pf.plan_id = '';
+        if (!pf.amount) pf.amount = '';
+      }
+      renderPayments(); // re-render modal
+    });
+
+    const planEl = document.getElementById('pay-plan');
+    planEl?.addEventListener('change', (e) => {
+      pf.plan_id = e.target.value;
+      const pl = plans.find((x) => x.id === pf.plan_id);
+      if (pl) pf.amount = String(pl.price ?? '');
+      // no full render needed, but keep in sync
+    });
+
+    document.getElementById('pay-amount')?.addEventListener('input', (e) => { pf.amount = e.target.value; });
+    document.getElementById('pay-bank')?.addEventListener('change', (e) => { pf.bank_account_id = e.target.value; });
+    document.getElementById('pay-notes')?.addEventListener('input', (e) => { pf.notes = e.target.value; });
+
+    document.getElementById('pay-receipt')?.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      if (!file.type.startsWith('image/')) { toast('Selecciona una imagen válida'); return; }
+      try {
+        const dataUrl = await fitImageToPortrait(file, 1080, 1350);
+        pf.receipt_url = dataUrl;
+        pf.receiptName = file.name;
+        renderPayments();
+      } catch {
+        toast('No se pudo procesar la imagen');
+      }
+    });
+
+    document.getElementById('remove-receipt')?.addEventListener('click', () => {
+      pf.receipt_url = '';
+      pf.receiptName = '';
+      renderPayments();
+    });
+
+    document.getElementById('submit-pay')?.addEventListener('click', submitPayment);
+  }
+
+
   function render() {
     const screen = !state.user ? 'auth' : state.locked ? 'lock' : state.view;
     if (state.lastScreen !== screen) {
@@ -1247,6 +1762,7 @@
     updateTabs();
     if (state.view === 'routines') renderRoutines();
     else if (state.view === 'shop') renderShop();
+    else if (state.view === 'payments') renderPayments();
     else if (state.view === 'profile') renderProfile();
     else renderHome();
 

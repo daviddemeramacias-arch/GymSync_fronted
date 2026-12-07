@@ -12,6 +12,7 @@ const TITLES: Record<string, string> = {
   '/socios/todos': 'Todos los socios',
   '/socios': 'Socios y membresias',
   '/acceso': 'Control de acceso',
+  '/pagos/cuentas': 'Cuentas bancarias',
   '/pagos': 'Pagos y cobros',
   '/marketplace/nuevo-producto': 'Nuevo producto',
   '/marketplace/registrar-pedido': 'Registrar pedido',
@@ -27,6 +28,7 @@ const SUBTITLES: Record<string, string> = {
   '/socios/todos': 'Lista completa de socios del gimnasio',
   '/socios': 'Altas, planes y renovaciones',
   '/acceso': 'Ingresos y aforo en tiempo real',
+  '/pagos/cuentas': 'Configura las cuentas para recibir depósitos',
   '/pagos': 'Comprobantes, aprobaciones y arqueo',
   '/marketplace/nuevo-producto': 'Agrega productos al catalogo del gimnasio',
   '/marketplace/registrar-pedido': 'Genera pedidos y gestiona compras de la PWA',
@@ -61,6 +63,12 @@ export class App {
     weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
   });
 
+  openGroups: Record<string, boolean> = {
+    socios: false,
+    pagos: false,
+    marketplace: false,
+  };
+
   constructor() {
     this.router.events
       .pipe(filter((e) => e instanceof NavigationEnd), takeUntilDestroyed())
@@ -74,6 +82,19 @@ export class App {
     this.pageTitle = TITLES[path] || 'GymSync';
     this.pageSubtitle = SUBTITLES[path] || 'Panel del gimnasio';
     this.menuOpen = false;
+    // keep the active group open
+    if (path.startsWith('/socios')) this.openGroups['socios'] = true;
+    if (path.startsWith('/pagos')) this.openGroups['pagos'] = true;
+    if (path.startsWith('/marketplace')) this.openGroups['marketplace'] = true;
+  }
+
+  toggleGroup(group: string, event?: Event) {
+    if (event) event.preventDefault();
+    this.openGroups[group] = !this.openGroups[group];
+  }
+
+  isGroupOpen(group: string): boolean {
+    return !!this.openGroups[group];
   }
 
   toggleMenu() {

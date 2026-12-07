@@ -1,0 +1,95 @@
+<div class="page">
+  <div class="card">
+    <div class="head">
+      <div>
+        <h2>{{ editingId ? 'Editar cuenta' : 'Nueva cuenta bancaria' }}</h2>
+        <p class="muted">Cuentas para que los socios realicen depósitos/transferencias.</p>
+      </div>
+      <button class="btn ghost sm" type="button" (click)="newAccount()">Agregar cuenta nueva</button>
+    </div>
+
+    <p class="banner" [class.error]="isError" [class.ok]="!isError && msg" *ngIf="msg">{{ msg }}</p>
+
+    <div class="form-grid">
+      <div>
+        <label for="bank">Banco</label>
+        <input id="bank" [(ngModel)]="form.bank_name" placeholder="Ej. Banco Pichincha" />
+      </div>
+      <div>
+        <label for="type">Tipo de cuenta</label>
+        <select id="type" [(ngModel)]="form.account_type">
+          <option value="SAVINGS">Ahorros</option>
+          <option value="CHECKING">Corriente</option>
+        </select>
+      </div>
+      <div>
+        <label for="num">Número de cuenta</label>
+        <input id="num" [(ngModel)]="form.account_number" placeholder="Número de cuenta" />
+      </div>
+      <div>
+        <label for="holder">Titular</label>
+        <input id="holder" [(ngModel)]="form.account_holder" placeholder="Nombre del titular" />
+      </div>
+      <div>
+        <label for="idnum">CI / RUC (opcional)</label>
+        <input id="idnum" [(ngModel)]="form.id_number" placeholder="Identificación" />
+      </div>
+      <div>
+        <label for="gym">Gym ID</label>
+        <input id="gym" [(ngModel)]="form.gym_id" class="mono" />
+      </div>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" [(ngModel)]="form.is_active" />
+      <span>Cuenta activa (visible para socios en la PWA)</span>
+    </label>
+
+    <div class="actions">
+      <button class="btn" type="button" (click)="save()" [disabled]="saving">
+        {{ saving ? 'Guardando...' : 'Guardar' }}
+      </button>
+      <button class="btn ghost" type="button" *ngIf="editingId" (click)="newAccount()">Cancelar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="head">
+      <div>
+        <h2>Cuentas registradas</h2>
+        <p class="muted">Edita o elimina cuentas existentes.</p>
+      </div>
+      <button class="btn ghost sm" type="button" (click)="load()" [disabled]="loading">{{ loading ? 'Cargando...' : 'Actualizar' }}</button>
+    </div>
+
+    <div class="empty" *ngIf="!accounts.length && !loading">
+      <strong>No hay cuentas registradas</strong>
+      Agrega una cuenta para que los socios puedan pagar desde la PWA.
+    </div>
+
+    <div class="table-wrap" *ngIf="accounts.length">
+      <table>
+        <thead>
+          <tr><th>Banco</th><th>Tipo</th><th>Número</th><th>Titular</th><th>Estado</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let a of accounts">
+            <td><strong>{{ a.bank_name }}</strong></td>
+            <td>{{ typeLabel(a.account_type) }}</td>
+            <td class="mono">{{ a.account_number }}</td>
+            <td>{{ a.account_holder }}</td>
+            <td>
+              <span class="badge" [class.ok]="a.is_active" [class.bad]="!a.is_active">{{ a.is_active ? 'Activa' : 'Inactiva' }}</span>
+            </td>
+            <td>
+              <div class="row-actions">
+                <button class="btn ghost sm" type="button" (click)="edit(a)">Editar</button>
+                <button class="btn danger sm" type="button" (click)="remove(a)">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

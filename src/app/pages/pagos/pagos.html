@@ -3,14 +3,14 @@
     <div class="head">
       <div>
         <h2>Pagos pendientes</h2>
-        <p class="muted">Comprobantes que esperan aprobación para habilitar la membresía.</p>
+        <p class="muted">Comprobantes enviados desde la PWA. Verifica el comprobante y aprueba o rechaza el pago.</p>
       </div>
       <button class="btn ghost sm" (click)="load()" [disabled]="loading">
-        {{ loading ? 'Cargando…' : 'Actualizar' }}
+        {{ loading ? 'Cargando...' : 'Actualizar' }}
       </button>
     </div>
 
-    <p class="banner error" *ngIf="msg">{{ msg }}</p>
+    <p class="banner" [class.error]="isError" [class.ok]="!isError && msg" *ngIf="msg">{{ msg }}</p>
 
     <div class="empty" *ngIf="!payments.length && !loading">
       <strong>Sin pagos pendientes</strong>
@@ -20,22 +20,70 @@
     <div class="table-wrap" *ngIf="payments.length">
       <table>
         <thead>
-          <tr><th>ID</th><th>Socio</th><th>Monto</th><th>Método</th><th>Estado</th><th>Acciones</th></tr>
+          <tr><th>Socio</th><th>Concepto</th><th>Monto</th><th>Método</th><th>Fecha</th><th>Comprobante</th><th>Acciones</th></tr>
         </thead>
         <tbody>
           <tr *ngFor="let p of payments">
-            <td class="mono">{{ short(p.id) }}</td>
-            <td class="mono">{{ short(p.user_id) }}</td>
+            <td>
+              <div class="who">
+                <strong>{{ personName(p) }}</strong>
+                <small class="muted">{{ p.bank_name || methodLabel(p.method) }}</small>
+              </div>
+            </td>
+            <td>{{ concept(p) }}</td>
             <td>{{ money(p.amount) }}</td>
             <td>{{ methodLabel(p.method) }}</td>
-            <td><span class="badge warn">{{ p.status }}</span></td>
+            <td class="muted">{{ fmtDate(p.created_at) }}</td>
+            <td>
+              <button class="btn ghost sm" type="button" (click)="openReceipt(p)">
+                {{ p.receipt_url ? 'Ver comprobante' : 'Sin comprobante' }}
+              </button>
+            </td>
             <td class="row-actions">
-              <button class="btn sm" (click)="approve(p.id)">Aprobar</button>
-              <button class="btn sm danger" (click)="reject(p.id)">Rechazar</button>
+              <button class="btn sm" (click)="approve(p)">Aprobar</button>
+              <button class="btn sm danger" (click)="reject(p)">Rechazar</button>
             </td>
           </tr>
         </tbody>
       </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal comprobante -->
+<div class="modal-backdrop" *ngIf="selected" (click)="closeReceipt()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <h2>Comprobante de pago</h2>
+        <p class="muted">{{ personName(selected) }} · {{ concept(selected) }} · {{ money(selected.amount) }}</p>
+      </div>
+      <button class="btn ghost sm" type="button" (click)="closeReceipt()">Cerrar</button>
+    </div>
+
+    <div class="receipt-layout">
+      <div class="receipt-preview" [class.has-image]="!!selected.receipt_url">
+        <img *ngIf="selected.receipt_url" [src]="selected.receipt_url" alt="Comprobante de pago" />
+        <div class="receipt-empty" *ngIf="!selected.receipt_url">
+          <strong>Sin comprobante</strong>
+          <small>Este pago no tiene imagen adjunta.</small>
+        </div>
+      </div>
+      <div class="receipt-meta">
+        <div class="meta-row"><span>Socio</span><strong>{{ personName(selected) }}</strong></div>
+        <div class="meta-row"><span>Concepto</span><strong>{{ concept(selected) }}</strong></div>
+        <div class="meta-row"><span>Monto</span><strong>{{ money(selected.amount) }}</strong></div>
+        <div class="meta-row"><span>Método</span><strong>{{ methodLabel(selected.method) }}</strong></div>
+        <div class="meta-row"><span>Banco</span><strong>{{ selected.bank_name || '-' }}</strong></div>
+        <div class="meta-row"><span>Referencia / nota</span><strong>{{ selected.notes || '-' }}</strong></div>
+        <div class="meta-row"><span>Fecha</span><strong>{{ fmtDate(selected.created_at) }}</strong></div>
+        <div class="meta-row"><span>Estado</span><strong><span class="badge warn">{{ selected.status }}</span></strong></div>
+
+        <div class="modal-actions">
+          <button class="btn" type="button" (click)="approve(selected)">Aprobar</button>
+          <button class="btn danger" type="button" (click)="reject(selected)">Rechazar</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>

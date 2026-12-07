@@ -10,40 +10,63 @@
       </div>
     </div>
 
-    <nav class="nav" aria-label="Navegación principal">
+        <nav class="nav" aria-label="Navegación principal">
       <span class="nav-label">Operación</span>
       <a routerLink="/dashboard" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="grid-outline" /><span>Dashboard</span>
       </a>
-      <a routerLink="/socios" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+
+      <button class="nav-group" type="button" (click)="toggleGroup('socios')" [class.open]="isGroupOpen('socios')" [class.active-group]="pageTitle === 'Socios y membresias' || pageTitle === 'Nuevo plan' || pageTitle === 'Todos los socios'">
         <app-icon name="people-outline" /><span>Socios</span>
-      </a>
-      <a routerLink="/socios/nuevo-plan" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
-        <app-icon name="add-circle-outline" /><span>Nuevo plan</span>
-      </a>
-      <a routerLink="/socios/todos" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
-        <app-icon name="list-outline" /><span>Todos los Socios</span>
-      </a>
+        <span class="nav-caret">{{ isGroupOpen('socios') ? '▾' : '▸' }}</span>
+      </button>
+      <div class="nav-children" *ngIf="isGroupOpen('socios')">
+        <a routerLink="/socios" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="person-add-outline" /><span>Registro</span>
+        </a>
+        <a routerLink="/socios/nuevo-plan" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="add-circle-outline" /><span>Nuevo plan</span>
+        </a>
+        <a routerLink="/socios/todos" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="list-outline" /><span>Todos los Socios</span>
+        </a>
+      </div>
+
       <a routerLink="/acceso" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="qr-code-outline" /><span>Accesos</span>
       </a>
-      <a routerLink="/pagos" routerLinkActive="active" (click)="closeMenu()">
+
+      <button class="nav-group" type="button" (click)="toggleGroup('pagos')" [class.open]="isGroupOpen('pagos')" [class.active-group]="pageTitle === 'Pagos y cobros' || pageTitle === 'Cuentas bancarias'">
         <app-icon name="card-outline" /><span>Pagos</span>
-      </a>
+        <span class="nav-caret">{{ isGroupOpen('pagos') ? '▾' : '▸' }}</span>
+      </button>
+      <div class="nav-children" *ngIf="isGroupOpen('pagos')">
+        <a routerLink="/pagos" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="receipt-outline" /><span>Comprobantes</span>
+        </a>
+        <a routerLink="/pagos/cuentas" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="business-outline" /><span>Cuenta</span>
+        </a>
+      </div>
 
       <span class="nav-label">Crecimiento</span>
-      <a routerLink="/marketplace" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">
+
+      <button class="nav-group" type="button" (click)="toggleGroup('marketplace')" [class.open]="isGroupOpen('marketplace')" [class.active-group]="pageTitle === 'Nuevo producto' || pageTitle === 'Registrar pedido' || pageTitle === 'Catálogo' || pageTitle === 'Marketplace'">
         <app-icon name="storefront-outline" /><span>Marketplace</span>
-      </a>
-      <a routerLink="/marketplace/nuevo-producto" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
-        <app-icon name="add-circle-outline" /><span>Nuevo producto</span>
-      </a>
-      <a routerLink="/marketplace/registrar-pedido" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
-        <app-icon name="receipt-outline" /><span>Registrar pedido</span>
-      </a>
-      <a routerLink="/marketplace/catalogo" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
-        <app-icon name="list-outline" /><span>Catálogo</span>
-      </a>
+        <span class="nav-caret">{{ isGroupOpen('marketplace') ? '▾' : '▸' }}</span>
+      </button>
+      <div class="nav-children" *ngIf="isGroupOpen('marketplace')">
+        <a routerLink="/marketplace/nuevo-producto" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="add-circle-outline" /><span>Nuevo producto</span>
+        </a>
+        <a routerLink="/marketplace/registrar-pedido" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="receipt-outline" /><span>Registrar pedido</span>
+        </a>
+        <a routerLink="/marketplace/catalogo" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="list-outline" /><span>Catálogo</span>
+        </a>
+      </div>
+
       <a routerLink="/rutinas" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="barbell-outline" /><span>Rutinas</span>
       </a>
