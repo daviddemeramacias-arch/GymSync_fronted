@@ -51,6 +51,9 @@
     payForm: { concept: 'MEMBERSHIP', plan_id: '', amount: '', bank_account_id: '', notes: '', receipt_url: '', receiptName: '' },
     cart: {},
     shopModal: null, // { items: [{product, qty}], receipt_url, receiptName, bank_account_id, notes, step: 'checkout'|'done', tokens: [] }
+    routineDifficulty: 'BEGINNER',
+    logs: [],
+    logForm: { exercise: '', sets: 3, reps: 12, weight: '' },
   };
 
   const viewEl = document.getElementById('view');
@@ -277,7 +280,7 @@
     try {
       const uid = encodeURIComponent(state.user.id);
       const gym = encodeURIComponent(state.user.gym_id || '');
-      const [memberships, plans, routines, assignments, products, aforo, bankAccounts, myPayments] = await Promise.all([
+      const [memberships, plans, routines, assignments, products, aforo, bankAccounts, myPayments, logs] = await Promise.all([
         api(`/members/memberships/user/${uid}`),
         api(`/members/plans?gym_id=${gym}`),
         api(`/routines/routines?gym_id=${gym}`),
@@ -286,6 +289,7 @@
         api('/access/aforo').catch(() => ({ aforo: null })),
         api(`/finance/bank-accounts?gym_id=${gym}`).catch(() => ({ bank_accounts: [] })),
         api(`/finance/payments/my?user_id=${uid}&gym_id=${gym}`).catch(() => ({ payments: [] })),
+        api(`/routines/logs/my?user_id=${uid}`).catch(() => ({ logs: [] })),
       ]);
 
       const list = memberships.memberships || [];
@@ -300,10 +304,12 @@
       state.plans = plans.plans || [];
       state.bankAccounts = bankAccounts.bank_accounts || [];
       state.myPayments = myPayments.payments || [];
+      state.logs = logs.logs || [];
       state.data = {
         membership,
         plan,
         routines: mine.length ? mine : allRoutines,
+        allRoutines,
         products: products.products || [],
         aforo: aforo.aforo ?? null,
       };
@@ -465,34 +471,55 @@
     return renderLoginMethod(loginMethod);
   }
 
+  function loginMethodCard(id, icon, title, subtitle, tone, label) {
+    return `
+      <button class="login-method-card" type="button" data-method="${id}" aria-label="${esc(label || title)}">
+        <span class="login-method-ico ${tone}"><span data-icon="${icon}"></span></span>
+        <span class="login-method-label"><strong>${title}</strong><small>${subtitle}</small></span>
+      </button>`;
+  }
+
   function renderLoginHome() {
     viewEl.innerHTML = `
-      <section class="bank">
-        <header class="bank-head">
-          <div class="bank-top">
-            <button class="bank-top-link" id="help-btn" type="button">Ayuda</button>
-            <span class="bank-version">Versión 1.0.0</span>
-            <span class="bank-app-name">GymSync</span>
-          </div>
-
-          <div class="bank-logo-top">
-            <img src="./logo-gymsync-dark.png" alt="GymSync" width="662" height="481" />
-            <span class="bank-logo-sub">App del socio</span>
+      <section class="bank login-home">
+        <header class="bank-head login-home-head">
+          <div class="login-brand">
+            <img class="login-brand-logo" src="./logo-gymsync-dark.png" alt="GymSync" width="662" height="481" />
+            <span class="login-brand-sub">App del socio</span>
           </div>
         </header>
 
-        <div class="bank-sheet">
-          <div class="method-list">
-            ${methodOption('password', 'person-outline', 'Usuario', 'y contraseña', 'tone-teal', 'Usuario y contraseña')}
-            ${methodOption('biometric', 'finger-print-outline', 'Huella', 'o Face ID', 'tone-moss', 'Huella o Face ID')}
-            ${methodOption('pin', 'keypad-outline', 'PIN', '4 dígitos', 'tone-coral', 'PIN de 4 dígitos')}
+        <div class="bank-sheet login-home-sheet">
+          <div class="login-hero">
+            <p class="login-context">
+              <span class="login-context-ico" data-icon="shield-checkmark-outline"></span>
+              <span>Accede de forma segura a tu cuenta GymSync.</span>
+            </p>
           </div>
 
-          <button class="bank-demo" id="demo-btn" type="button">
-            <span data-icon="sparkles-outline"></span>
-            <span>Explorar sin cuenta</span>
-            <span data-icon="arrow-forward"></span>
-          </button>
+          <div class="login-methods-block">
+            <div class="login-method-cards">
+              ${loginMethodCard('password', 'person-outline', 'Usuario', 'y contraseña', 'tone-teal', 'Usuario y contraseña')}
+              ${loginMethodCard('biometric', 'finger-print-outline', 'Huella', 'o Face ID', 'tone-moss', 'Huella o Face ID')}
+              ${loginMethodCard('pin', 'keypad-outline', 'PIN', '4 dígitos', 'tone-coral', 'PIN de 4 dígitos')}
+            </div>
+          </div>
+
+          <div class="login-secondary-actions">
+            <button class="login-secondary-btn" id="demo-btn" type="button">
+              <span class="login-secondary-ico" data-icon="sparkles-outline"></span>
+              <span class="login-secondary-text">Explorar sin cuenta</span>
+            </button>
+            <button class="login-secondary-btn" id="help-btn" type="button">
+              <span class="login-secondary-ico" data-icon="help-circle-outline"></span>
+              <span class="login-secondary-text">Ayuda y soporte</span>
+            </button>
+          </div>
+
+          <div class="login-bottom-meta">
+            <button class="login-text-link" id="login-help-link" type="button">¿Necesitas ayuda para ingresar?</button>
+            <p class="login-meta-row"><span>Versión 1.0.0</span><span class="login-meta-dot" aria-hidden="true"></span><span>Acceso seguro</span></p>
+          </div>
         </div>
       </section>
     `;
@@ -509,6 +536,9 @@
     viewEl.querySelector('#demo-btn').addEventListener('click', demoLogin);
 
     viewEl.querySelector('#help-btn').addEventListener('click', () => {
+      toast('Para ayuda, acércate a recepción o escribe al WhatsApp de tu gimnasio.');
+    });
+    viewEl.querySelector('#login-help-link')?.addEventListener('click', () => {
       toast('Para ayuda, acércate a recepción o escribe al WhatsApp de tu gimnasio.');
     });
   }
@@ -975,53 +1005,223 @@
     );
   }
 
-  // —— Rutinas ———————————————————————————————————————————————
+  // -- Rutinas -----------------------------------------------
+  function routineIntensity(diff) {
+    if (diff === 'ADVANCED') return 5;
+    if (diff === 'INTERMEDIATE') return 3;
+    return 2;
+  }
+  function routineMuscle(name) {
+    const n = String(name || '').toLowerCase();
+    if (/(pecho|press banca|push)/.test(n)) return 'Pecho';
+    if (/(espalda|remo|jalón|jalon|domin)/.test(n)) return 'Espalda';
+    if (/(pierna|sentadilla|prensa|cuádr|cuadr|glúte|glute|femoral)/.test(n)) return 'Piernas';
+    if (/(hombro|militar|lateral)/.test(n)) return 'Hombros';
+    if (/(bíceps|biceps|curl)/.test(n)) return 'Bíceps';
+    if (/(tríceps|triceps|extensión|extension)/.test(n)) return 'Tríceps';
+    if (/(abd|core|plancha)/.test(n)) return 'Core';
+    if (/(cardio|correr|bici)/.test(n)) return 'Cardio';
+    return 'General';
+  }
+  function routineActivation(r, i) {
+    const base = r.difficulty === 'ADVANCED' ? 72 : r.difficulty === 'INTERMEDIATE' ? 48 : 28;
+    return Math.min(95, base + (i * 7));
+  }
+  function svgData(svg) {
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
+  }
+  const SVG_ICONS = {
+    squat: svgData(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="18" fill="#EFF5FF"/>
+      <circle cx="48" cy="20" r="7" fill="#334155"/>
+      <path d="M40 30h16l6 16-8 4 4 18-6 10-4-14-4 14-6-10 4-18-8-4 6-16Z" fill="#60A5FA"/>
+      <path d="M36 46 26 56l4 4 10-8-4-6Z" fill="#2563EB"/>
+      <path d="M60 46l10 10-4 4-10-8 4-6Z" fill="#2563EB"/>
+      <path d="M24 74h48" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+    cable: svgData(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="18" fill="#EFF5FF"/>
+      <circle cx="48" cy="18" r="7" fill="#334155"/>
+      <path d="M41 28h14l5 14-6 5v13l-6 4-6-4V47l-6-5 5-14Z" fill="#60A5FA"/>
+      <path d="M34 42 18 34" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+      <path d="M62 42l16-8" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+      <path d="M18 30v36M78 30v36" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+      <path d="M42 60l-8 18M54 60l8 18" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+    bench: svgData(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="18" fill="#EFF5FF"/>
+      <path d="M18 56h60" stroke="#94A3B8" stroke-width="5" stroke-linecap="round"/>
+      <path d="M28 56v16M68 56v16" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="48" cy="44" r="6" fill="#334155"/>
+      <path d="M38 50h20l4 6H34l4-6Z" fill="#60A5FA"/>
+      <path d="M24 34h48" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+      <path d="M24 28v12M72 28v12" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+    deadlift: svgData(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="18" fill="#EFF5FF"/>
+      <circle cx="50" cy="18" r="7" fill="#334155"/>
+      <path d="M43 28h14l4 18-5 8 2 20h-6l-2-16-2 16h-6l2-20-5-8 4-18Z" fill="#60A5FA"/>
+      <path d="M28 66h40" stroke="#2563EB" stroke-width="5" stroke-linecap="round"/>
+      <path d="M28 60v12M68 60v12" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+    generic: svgData(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96">
+      <rect width="96" height="96" rx="18" fill="#EFF5FF"/>
+      <circle cx="48" cy="22" r="7" fill="#334155"/>
+      <path d="M40 32h16l5 16-7 5v12l-6 3-6-3V53l-7-5 5-16Z" fill="#60A5FA"/>
+      <path d="M34 48 24 42M62 48l10-6" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+      <path d="M42 68l-6 12M54 68l6 12" stroke="#334155" stroke-width="4" stroke-linecap="round"/>
+    </svg>`),
+  };
+
+  function routineImage(name) {
+    const n = String(name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/(sentadilla|squat|prensa|zancada|lunge|leg press)/.test(n)) return SVG_ICONS.squat;
+    if (/(apertura|polea|cable|crossover|fly|peck deck|pector|jalon|jalón|pulldown|remo|row)/.test(n)) return SVG_ICONS.cable;
+    if (/(press banca|bench|pecho|push up|flexion)/.test(n)) return SVG_ICONS.bench;
+    if (/(peso muerto|deadlift|hip thrust|glute|gluteo)/.test(n)) return SVG_ICONS.deadlift;
+    if (/(curl|biceps|triceps|hombro|militar|shoulder|extension|dominada|plancha|abdominal)/.test(n)) return SVG_ICONS.generic;
+    return SVG_ICONS.generic;
+  }
+
+  function routineThumb(letter, imgUrl) {
+    const l = esc((letter || 'G').charAt(0).toUpperCase());
+    const safe = esc(imgUrl || SVG_ICONS.generic);
+    return `<div class="rt-thumb has-img"><img src="${safe}" alt="Ejercicio" loading="lazy" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'"><span class="rt-thumb-fallback">${l}</span></div>`;
+  }
+
   function renderRoutines() {
-    const routines = state.data.routines || [];
-    const diff = {
-      BEGINNER: ['Principiante', 'ok'],
-      INTERMEDIATE: ['Intermedio', 'info'],
-      ADVANCED: ['Avanzado', 'warn'],
+    const all = state.data.allRoutines || state.data.routines || [];
+    const diff = state.routineDifficulty || 'BEGINNER';
+    const labels = { BEGINNER: 'Principiante', INTERMEDIATE: 'Intermedio', ADVANCED: 'Avanzado' };
+    const filtered = all.filter((r) => (r.difficulty || 'BEGINNER') === diff);
+    const activeName = `Plan ${labels[diff]}`;
+    const hero = filtered[0] || null;
+    const rest = filtered.slice(1);
+    const intensity = routineIntensity(diff);
+
+    const renderItem = (r, i, heroMode) => {
+      const weight = (r.target_weight_kg !== null && r.target_weight_kg !== undefined && r.target_weight_kg !== '') ? `${esc(r.target_weight_kg)} kg` : 'Peso corporal';
+      const sets = esc(r.sets_count ?? r.sets ?? '-');
+      const reps = esc(r.reps_count ?? r.reps ?? '-');
+      const weeks = esc(r.duration_weeks ?? 4);
+      const muscle = routineMuscle(`${r.name || ''} ${r.exercise || ''}`);
+      const act = routineActivation(r, i);
+      const blocks = Array.from({length:5}, (_,b) => `<i class="rt-lvl ${b < intensity ? 'on' : ''}"></i>`).join('');
+      const titleText = esc(r.exercise || r.name || 'Ejercicio');
+      const subText = esc(r.name || 'Rutina');
+      const img = routineImage(`${r.exercise || ''} ${r.name || ''}`);
+      return `
+        <article class="rt-item ${heroMode ? 'rt-item-hero' : ''}">
+          ${routineThumb(r.exercise || r.name, img)}
+          <div class="rt-mid">
+            <div class="rt-level" aria-label="Intensidad">${blocks}<span class="rt-help" title="Guía">?</span></div>
+            <strong class="rt-name">${titleText}</strong>
+            <small class="rt-meta">${sets} series × ${reps} reps · ${weight} · ${weeks} sem</small>
+            <p class="rt-ex"><span data-icon="barbell-outline"></span><span>${subText}</span></p>
+          </div>
+          <div class="rt-right">
+            <span class="rt-muscle">${esc(muscle)}</span>
+            <div class="rt-body">
+              <svg viewBox="0 0 24 36" aria-hidden="true">
+                <path d="M12 2c2 0 3.5 1.6 3.5 3.5S14 9 12 9 8.5 7.4 8.5 5.5 10 2 12 2Z" fill="#33445f"/>
+                <path d="M8 10h8l2 6-2 2v8l-2 8h-1l-1-8-1 8h-1l-2-8v-8l-2-2 2-6Z" fill="#33445f"/>
+                <path d="M8.5 11.5 7 17l1.8 1.5 1.7-5.5L8.5 11.5Z" fill="#F472B6"/>
+                <path d="M15.5 11.5 17 17l-1.8 1.5-1.7-5.5 2-1.5Z" fill="#F472B6"/>
+              </svg>
+            </div>
+            <span class="rt-act">v ${act}%</span>
+          </div>
+        </article>`;
     };
 
     viewEl.innerHTML = `
-      <div class="section-head">
-        <div>
-          <span class="eyebrow"><span data-icon="barbell-outline"></span>Entrenamiento</span>
-          <h2>Mis rutinas</h2>
-        </div>
-        <span class="count">${routines.length} ${routines.length === 1 ? 'programa' : 'programas'}</span>
-      </div>
-
-      ${routines.length ? `<div class="card">${routines.map((r) => {
-        const [label, cls] = diff[r.difficulty] || [r.difficulty || 'General', 'info'];
-        return `
-          <div class="routine">
-            <span class="routine-ico"><span data-icon="fitness-outline"></span></span>
-            <div class="routine-body">
-              <strong>${esc(r.name)}</strong>
-              <p>${esc(r.description || 'Rutina asignada por tu entrenador.')}</p>
-              <div class="tags">
-                <span class="badge ${cls}">${esc(label)}</span>
-                <span class="badge info">${esc(r.duration_weeks || 4)} semanas</span>
-              </div>
+      <div class="routines-dark">
+        <div class="rt-top">
+          <div class="rt-brand">
+            <span class="rt-brand-mark">⚡</span>
+            <div>
+              <small>GymSync</small>
+              <strong>Rutinas</strong>
             </div>
-          </div>`;
-      }).join('')}</div>` : `
-      <div class="card empty">
-        <strong>Sin rutinas todavía</strong>
-        Tu entrenador asignará tu programa muy pronto.
-      </div>`}
+          </div>
+          <div class="rt-plan-pill">
+            <span class="rt-plan-ico" data-icon="flash-outline"></span>
+            <div>
+              <small>Plan activo</small>
+              <strong>${esc(activeName)}</strong>
+            </div>
+            <button class="rt-plan-btn" id="rt-plans" type="button">Planes</button>
+          </div>
+        </div>
 
-      <div class="card">
-        <h2>Recomendación</h2>
-        <div class="kv"><span>Antes de entrenar</span><strong>Calienta 8–10 min</strong></div>
-        <div class="kv"><span>Hidratación</span><strong>500 ml por sesión</strong></div>
-        <div class="kv"><span>Progreso</span><strong>Regístralo en recepción</strong></div>
+        <div class="rt-hero-card">
+          <div class="rt-hero-head">
+            <div>
+              <small class="rt-kicker">RUTINA ACTIVA</small>
+              <h2>${esc(hero ? (hero.exercise || hero.name) : `Rutinas ${labels[diff]}`)}</h2>
+              <p>${hero ? esc(hero.name || '') : (filtered.length ? `${filtered.length} ejercicio${filtered.length === 1 ? '' : 's'} · ${esc(labels[diff]).toLowerCase()}` : 'Selecciona una dificultad para ver tus rutinas')}</p>
+            </div>
+            <div class="rt-hero-actions">
+              <button class="rt-icon-btn" type="button" id="rt-help" aria-label="Ayuda">?</button>
+              <button class="rt-icon-btn" type="button" id="rt-filter" aria-label="Dificultad"><span data-icon="options-outline"></span></button>
+            </div>
+          </div>
+
+          <div class="rt-diffs" id="rt-diffs">
+            ${['BEGINNER','INTERMEDIATE','ADVANCED'].map((d) => `
+              <button class="rt-diff ${diff === d ? 'active' : ''}" data-diff="${d}" type="button">${labels[d]}</button>
+            `).join('')}
+          </div>
+
+          ${hero ? renderItem(hero, 0, true) : `
+            <div class="rt-empty">
+              <strong>Sin rutinas para esta dificultad</strong>
+              <span>No hay rutinas registradas en ${esc(labels[diff]).toLowerCase()}.</span>
+            </div>`}
+        </div>
+
+        ${rest.length ? `
+          <div class="rt-next-head">
+            <span>Siguientes ejercicios</span>
+            <small>${rest.length} más</small>
+          </div>
+          <div class="rt-list">
+            ${rest.map((r, idx) => renderItem(r, idx + 1, false)).join('')}
+          </div>` : ''}
+
+        <div class="rt-start-wrap">
+          <button class="rt-start" id="rt-start" type="button">
+            <span data-icon="flash"></span>
+            <span>Comenzar</span>
+          </button>
+        </div>
       </div>
     `;
 
     hydrateIcons(viewEl);
+
+    viewEl.querySelectorAll('[data-diff]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.routineDifficulty = btn.dataset.diff;
+        renderRoutines();
+      });
+    });
+    viewEl.querySelector('#rt-plans')?.addEventListener('click', () => {
+      viewEl.querySelector('#rt-diffs')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    viewEl.querySelector('#rt-filter')?.addEventListener('click', () => {
+      viewEl.querySelector('#rt-diffs')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    viewEl.querySelector('#rt-help')?.addEventListener('click', () => {
+      toast('Selecciona la dificultad y revisa series, reps y peso de cada ejercicio.');
+    });
+    viewEl.querySelector('#rt-ai')?.addEventListener('click', () => {
+      toast('Sugerencia: mantén técnica controlada y sube peso progresivamente.');
+    });
+    viewEl.querySelector('#rt-start')?.addEventListener('click', () => {
+      if (!filtered.length) { toast('No hay rutinas en esta dificultad'); return; }
+      toast(`Rutina ${labels[diff]} lista. ¡Buen entrenamiento!`);
+    });
   }
 
   // -- Tienda ------------------------------------------------
@@ -1390,6 +1590,38 @@
       </div>
 
       <div class="card">
+        <h2>Registrar progreso (bitácora)</h2>
+        <p class="muted" style="margin:0 0 12px;color:var(--muted);font-size:12px;">Registra tu avance para seguir tu progreso.</p>
+        <div class="field">
+          <label for="log-ex">Ejercicio</label>
+          <div class="input-wrap"><span data-icon="barbell-outline"></span><input id="log-ex" type="text" placeholder="Ej. Sentadilla" value="${esc(state.logForm.exercise || '')}" /></div>
+        </div>
+        <div class="form-row-2">
+          <div class="field">
+            <label for="log-sets">Series</label>
+            <input id="log-sets" class="input" type="number" min="1" value="${esc(state.logForm.sets)}" />
+          </div>
+          <div class="field">
+            <label for="log-reps">Reps</label>
+            <input id="log-reps" class="input" type="number" min="1" value="${esc(state.logForm.reps)}" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="log-weight">Peso (kg)</label>
+          <input id="log-weight" class="input" type="number" min="0" step="0.5" placeholder="0" value="${esc(state.logForm.weight)}" />
+        </div>
+        <button class="btn block" id="save-log" type="button" style="margin-top:12px;">Registrar progreso</button>
+
+        ${(state.logs || []).length ? `
+          <div style="margin-top:14px;">
+            <strong style="font-size:13px;color:#2f3d38;">Últimos registros</strong>
+            ${(state.logs || []).slice(0,5).map((l) => `
+              <div class="kv"><span>${esc(l.exercise || '-')}${l.weight ? ' · ' + esc(l.weight) + ' kg' : ''}</span><strong>${esc(l.sets || 0)}x${esc(l.reps || 0)}</strong></div>
+            `).join('')}
+          </div>` : ''}
+      </div>
+
+      <div class="card">
         <h2>Preferencias</h2>
         <div class="field">
           <label for="api-url">URL de la API</label>
@@ -1449,6 +1681,31 @@
         render();
       });
     }
+
+    viewEl.querySelector('#save-log')?.addEventListener('click', async () => {
+      const exercise = String(viewEl.querySelector('#log-ex')?.value || '').trim();
+      const sets = Number(viewEl.querySelector('#log-sets')?.value || 0);
+      const reps = Number(viewEl.querySelector('#log-reps')?.value || 0);
+      const weight = Number(viewEl.querySelector('#log-weight')?.value || 0);
+      if (!exercise) { toast('Escribe el ejercicio'); return; }
+      if (!sets || sets < 1 || !reps || reps < 1) { toast('Series y reps deben ser mayores a 0'); return; }
+      const btn = viewEl.querySelector('#save-log');
+      if (btn) { btn.disabled = true; btn.textContent = 'Guardando...'; }
+      try {
+        await api('/routines/logs', {
+          method: 'POST',
+          body: { user_id: state.user.id, gym_id: state.user.gym_id, exercise, sets, reps, weight },
+        });
+        state.logForm = { exercise: '', sets: 3, reps: 12, weight: '' };
+        const logs = await api(`/routines/logs/my?user_id=${encodeURIComponent(state.user.id)}`).catch(() => ({ logs: [] }));
+        state.logs = logs.logs || [];
+        toast('Progreso registrado');
+        renderProfile();
+      } catch (e) {
+        toast(e.message || 'No se pudo registrar el progreso');
+        if (btn) { btn.disabled = false; btn.textContent = 'Registrar progreso'; }
+      }
+    });
 
     viewEl.querySelector('#logout-btn').addEventListener('click', () => {
       clearSession();

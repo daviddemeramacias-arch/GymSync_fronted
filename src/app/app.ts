@@ -18,6 +18,8 @@ const TITLES: Record<string, string> = {
   '/marketplace/registrar-pedido': 'Registrar pedido',
   '/marketplace/catalogo': 'Catálogo',
   '/marketplace': 'Marketplace',
+  '/rutinas/nueva': 'Nueva rutina',
+  '/rutinas/lista': 'Rutinas del gimnasio',
   '/rutinas': 'Rutinas',
   '/notificaciones': 'Notificaciones',
 };
@@ -34,6 +36,8 @@ const SUBTITLES: Record<string, string> = {
   '/marketplace/registrar-pedido': 'Genera pedidos y gestiona compras de la PWA',
   '/marketplace/catalogo': 'Productos disponibles en el gimnasio',
   '/marketplace': 'Productos y pedidos desde la PWA',
+  '/rutinas/nueva': 'Crea rutinas para tus socios',
+  '/rutinas/lista': 'Listado y gestión de rutinas',
   '/rutinas': 'Programas de entrenamiento',
   '/notificaciones': 'Comunicacion con tus socios',
 };
@@ -67,6 +71,7 @@ export class App {
     socios: false,
     pagos: false,
     marketplace: false,
+    rutinas: false,
   };
 
   constructor() {
@@ -86,6 +91,7 @@ export class App {
     if (path.startsWith('/socios')) this.openGroups['socios'] = true;
     if (path.startsWith('/pagos')) this.openGroups['pagos'] = true;
     if (path.startsWith('/marketplace')) this.openGroups['marketplace'] = true;
+    if (path.startsWith('/rutinas')) this.openGroups['rutinas'] = true;
   }
 
   toggleGroup(group: string, event?: Event) {

@@ -10,7 +10,8 @@ import { CuentasBancarias } from './pages/pagos/cuentas/cuentas';
 import { NuevoProducto } from './pages/marketplace/nuevo-producto/nuevo-producto';
 import { RegistrarPedido } from './pages/marketplace/registrar-pedido/registrar-pedido';
 import { Catalogo } from './pages/marketplace/catalogo/catalogo';
-import { Rutinas } from './pages/rutinas/rutinas';
+import { NuevaRutina } from './pages/rutinas/nueva-rutina/nueva-rutina';
+import { ListaRutinas } from './pages/rutinas/lista-rutinas/lista-rutinas';
 import { Notificaciones } from './pages/notificaciones/notificaciones';
 import { authGuard } from './core/auth.guard';
 
@@ -27,7 +28,9 @@ export const routes: Routes = [
   { path: 'marketplace/registrar-pedido', component: RegistrarPedido, canActivate: [authGuard] },
   { path: 'marketplace/catalogo', component: Catalogo, canActivate: [authGuard] },
   { path: 'marketplace', redirectTo: 'marketplace/nuevo-producto', pathMatch: 'full' },
-  { path: 'rutinas', component: Rutinas, canActivate: [authGuard] },
+  { path: 'rutinas/nueva', component: NuevaRutina, canActivate: [authGuard] },
+  { path: 'rutinas/lista', component: ListaRutinas, canActivate: [authGuard] },
+  { path: 'rutinas', redirectTo: 'rutinas/nueva', pathMatch: 'full' },
   { path: 'notificaciones', component: Notificaciones, canActivate: [authGuard] },
   { path: '**', redirectTo: '' },
 ];

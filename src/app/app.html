@@ -67,9 +67,18 @@
         </a>
       </div>
 
-      <a routerLink="/rutinas" routerLinkActive="active" (click)="closeMenu()">
+      <button class="nav-group" type="button" (click)="toggleGroup('rutinas')" [class.open]="isGroupOpen('rutinas')" [class.active-group]="pageTitle === 'Nueva rutina' || pageTitle === 'Rutinas del gimnasio' || pageTitle === 'Rutinas'">
         <app-icon name="barbell-outline" /><span>Rutinas</span>
-      </a>
+        <span class="nav-caret">{{ isGroupOpen('rutinas') ? '▾' : '▸' }}</span>
+      </button>
+      <div class="nav-children" *ngIf="isGroupOpen('rutinas')">
+        <a routerLink="/rutinas/nueva" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="add-circle-outline" /><span>Nueva rutina</span>
+        </a>
+        <a routerLink="/rutinas/lista" routerLinkActive="active" class="nav-sub" (click)="closeMenu()">
+          <app-icon name="list-outline" /><span>Rutinas del gimnasio</span>
+        </a>
+      </div>
       <a routerLink="/notificaciones" routerLinkActive="active" (click)="closeMenu()">
         <app-icon name="notifications-outline" /><span>Notificaciones</span>
       </a>

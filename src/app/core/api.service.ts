@@ -128,6 +128,12 @@ export class ApiService {
   createRoutine(routine: any) {
     return this.http.post<any>(`${this.base}/routines/routines`, routine);
   }
+  updateRoutine(id: string, routine: any) {
+    return this.http.patch<any>(`${this.base}/routines/routines/${id}`, routine);
+  }
+  deleteRoutine(id: string) {
+    return this.http.delete<any>(`${this.base}/routines/routines/${id}`);
+  }
   addRoutineLog(log: any) {
     return this.http.post<any>(`${this.base}/routines/logs`, log);
   }

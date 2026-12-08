@@ -1,0 +1,52 @@
+<div class="page">
+  <div class="card">
+    <div class="head">
+      <div>
+        <h2>Nueva rutina</h2>
+        <p class="muted">Crea una rutina con ejercicio, series, repeticiones y duración.</p>
+      </div>
+    </div>
+
+    <p class="banner" [class.error]="isError" [class.ok]="!isError && msg" *ngIf="msg">{{ msg }}</p>
+
+    <label for="rname">Nombre</label>
+    <input id="rname" [(ngModel)]="routine.name" placeholder="Fuerza - tren inferior" />
+
+    <label for="rex">Ejercicio</label>
+    <input id="rex" [(ngModel)]="routine.exercise" placeholder="Sentadilla, prensa, peso muerto..." />
+
+    <div class="form-row">
+      <div>
+        <label for="rsets">Series</label>
+        <input id="rsets" [(ngModel)]="routine.sets_count" type="number" min="1" />
+      </div>
+      <div>
+        <label for="rreps">Reps</label>
+        <input id="rreps" [(ngModel)]="routine.reps_count" type="number" min="1" />
+      </div>
+    </div>
+
+    <label for="rweight">Peso (kg)</label>
+    <input id="rweight" [(ngModel)]="routine.target_weight_kg" type="number" min="0" step="0.5" placeholder="Ej. 20" />
+
+    <div class="form-row">
+      <div>
+        <label for="rdiff">Dificultad</label>
+        <select id="rdiff" [(ngModel)]="routine.difficulty">
+          <option *ngFor="let d of difficulties" [value]="d">{{ difficultyLabel(d) }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="rweeks">Semanas</label>
+        <input id="rweeks" [(ngModel)]="routine.duration_weeks" type="number" min="1" />
+      </div>
+    </div>
+
+    <label for="rgym">Gym ID</label>
+    <input id="rgym" [(ngModel)]="routine.gym_id" class="mono" />
+
+    <div class="actions">
+      <button class="btn" (click)="create()" [disabled]="saving">{{ saving ? 'Guardando...' : 'Crear rutina' }}</button>
+    </div>
+  </div>
+</div>

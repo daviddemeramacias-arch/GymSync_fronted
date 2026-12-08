@@ -1,0 +1,97 @@
+<div class="page">
+  <div class="card">
+    <div class="head">
+      <div>
+        <h2>Rutinas del gimnasio</h2>
+        <p class="muted">Listado de rutinas creadas. Puedes editar o eliminar.</p>
+      </div>
+      <button class="btn ghost sm" (click)="load()" [disabled]="loading">{{ loading ? 'Cargando...' : 'Actualizar' }}</button>
+    </div>
+
+    <p class="banner" [class.error]="isError" [class.ok]="!isError && msg" *ngIf="msg">{{ msg }}</p>
+
+    <div class="empty" *ngIf="!routines.length && !loading">
+      <strong>Sin rutinas cargadas</strong>
+      Crea la primera rutina desde "Nueva rutina".
+    </div>
+
+    <div class="table-wrap" *ngIf="routines.length">
+      <table>
+        <thead>
+          <tr><th>Nombre</th><th>Ejercicio</th><th>Series</th><th>Reps</th><th>Peso (kg)</th><th>Dificultad</th><th>Semanas</th><th>Acciones</th></tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of routines">
+            <td><strong>{{ r.name }}</strong></td>
+            <td>{{ r.exercise || '-' }}</td>
+            <td>{{ r.sets_count ?? r.sets ?? '-' }}</td>
+            <td>{{ r.reps_count ?? r.reps ?? '-' }}</td>
+            <td>{{ r.target_weight_kg != null && r.target_weight_kg !== '' ? (r.target_weight_kg + ' kg') : '-' }}</td>
+            <td><span class="badge info">{{ difficultyLabel(r.difficulty) }}</span></td>
+            <td>{{ r.duration_weeks ?? 4 }}</td>
+            <td>
+              <div class="row-actions">
+                <button class="btn ghost sm" type="button" (click)="openEdit(r)">Editar</button>
+                <button class="btn danger sm" type="button" (click)="remove(r)">Eliminar</button>
+              </div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal editar rutina -->
+<div class="modal-backdrop" *ngIf="editing" (click)="closeEdit()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-head">
+      <div>
+        <h2>Editar rutina</h2>
+        <p class="muted">Actualiza los datos de la rutina.</p>
+      </div>
+      <button class="btn ghost sm" type="button" (click)="closeEdit()">Cerrar</button>
+    </div>
+
+    <label for="ename">Nombre</label>
+    <input id="ename" [(ngModel)]="editing.name" />
+
+    <label for="eex">Ejercicio</label>
+    <input id="eex" [(ngModel)]="editing.exercise" />
+
+    <div class="form-row">
+      <div>
+        <label for="esets">Series</label>
+        <input id="esets" [(ngModel)]="editing.sets_count" type="number" min="1" />
+      </div>
+      <div>
+        <label for="ereps">Reps</label>
+        <input id="ereps" [(ngModel)]="editing.reps_count" type="number" min="1" />
+      </div>
+    </div>
+
+    <label for="eweight">Peso (kg)</label>
+    <input id="eweight" [(ngModel)]="editing.target_weight_kg" type="number" min="0" step="0.5" placeholder="Ej. 20" />
+
+    <div class="form-row">
+      <div>
+        <label for="ediff">Dificultad</label>
+        <select id="ediff" [(ngModel)]="editing.difficulty">
+          <option *ngFor="let d of difficulties" [value]="d">{{ difficultyLabel(d) }}</option>
+        </select>
+      </div>
+      <div>
+        <label for="eweeks">Semanas</label>
+        <input id="eweeks" [(ngModel)]="editing.duration_weeks" type="number" min="1" />
+      </div>
+    </div>
+
+    <label for="egym">Gym ID</label>
+    <input id="egym" [(ngModel)]="editing.gym_id" class="mono" />
+
+    <div class="modal-actions">
+      <button class="btn ghost" type="button" (click)="closeEdit()">Cancelar</button>
+      <button class="btn" type="button" (click)="saveEdit()" [disabled]="saving">{{ saving ? 'Guardando...' : 'Guardar cambios' }}</button>
+    </div>
+  </div>
+</div>
